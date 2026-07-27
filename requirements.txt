@@ -1,0 +1,9 @@
+requests
+lyricsgenius
+NRCLex
+textblob
+python-dotenv
+beautifulsoup4
+vaderSentiment
+pytrends
+pandas
