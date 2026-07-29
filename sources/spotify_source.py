@@ -43,6 +43,14 @@ IMPORTANT — read before running:
    These are estimates, not measurements — see feature_estimation.py's
    docstring for reliability notes per feature before using them
    analytically.
+6. Each of energy/danceability/loudness/valence can have up to 2-3
+   candidate values (real API, NLP lexicon estimate, genre-based
+   prior) depending on what was available for that track. Rather than
+   expose all of them as separate, mostly-redundant, sparse columns,
+   this script consolidates each into one `<feature>_final` column —
+   a plain average of whichever candidates are non-None for that
+   track (see `_coalesce_mean()`). The raw real/_est/_prior values are
+   still computed internally but not written to the CSV.
 
 Setup:
     pip install requests beautifulsoup4 lyricsgenius NRCLex textblob python-dotenv
@@ -179,6 +187,12 @@ def get_audio_features(token: str, track_ids: list[str]) -> dict[str, dict]:
     return features_by_id
 
 
+def _coalesce_mean(*values: float | None) -> float | None:
+    """Averages whichever of `values` are not None; None if all are."""
+    present = [v for v in values if v is not None]
+    return round(sum(present) / len(present), 4) if present else None
+
+
 def collect_top50(
     client_id: str,
     client_secret: str,
@@ -245,6 +259,23 @@ def collect_top50(
             if not track["audio_features_source"]:
                 track["audio_features_source"] = "nlp_estimate"
 
+        # Consolidate each feature's redundant real/estimate/prior columns
+        # into one "final" value (plain average of whichever are present) —
+        # a model shouldn't have to learn to combine 2-3 sparse, overlapping
+        # columns for the same underlying concept itself.
+        track["energy_final"] = _coalesce_mean(
+            track.get("energy"), track.get("energy_est"), track.get("energy_prior")
+        )
+        track["danceability_final"] = _coalesce_mean(
+            track.get("danceability"), track.get("danceability_prior")
+        )
+        track["loudness_final"] = _coalesce_mean(
+            track.get("loudness"), track.get("loudness_prior")
+        )
+        track["valence_final"] = _coalesce_mean(
+            track.get("valence"), track.get("valence_est")
+        )
+
     return tracks
 
 
@@ -260,7 +291,6 @@ def save_to_csv(tracks: list[dict], output_dir: str = "data") -> Path:
         "track_id",
         "track_name",
         "artists",
-        "chart_source",
         "days_on_chart",
         "peak_rank",
         "streams",
@@ -270,18 +300,21 @@ def save_to_csv(tracks: list[dict], output_dir: str = "data") -> Path:
         "duration_ms",
         "explicit",
         "audio_features_source",
-        *AUDIO_FEATURE_COLUMNS,
-        # NLP-estimated columns (populated only when real features are
-        # unavailable AND estimation keys are set; see feature_estimation.py).
-        # Note: tempo has no NLP estimate — it stays blank unless the real
-        # Spotify audio-features call succeeded.
+        # tempo has no NLP estimate — it stays blank unless the real
+        # Spotify audio-features call succeeded (see AUDIO_FEATURE_COLUMNS).
+        "tempo",
+        # Consolidated features: plain average of whichever of
+        # {real, NLP lexicon estimate, genre-based prior} were available
+        # for that track — see _coalesce_mean() in collect_top50(). The
+        # individual real/_est/_prior columns are intentionally NOT
+        # exposed here anymore; they were redundant, overlapping signals
+        # for the same concept.
+        "energy_final",
+        "danceability_final",
+        "loudness_final",
+        "valence_final",
         "lyrics_found",
-        "valence_est",
-        "energy_est",
         "genre_tags",
-        "energy_prior",
-        "danceability_prior",
-        "loudness_prior",
     ]
 
     with open(out_path, "w", newline="", encoding="utf-8") as f:

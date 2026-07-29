@@ -8,6 +8,8 @@ NO cross-source joining. Each source answers a different question:
   - Google Trends top searches:     what's trending in search, TODAY
   - APITube top headlines:          what's in the news, TODAY
   - marketaux top financial news:   what's moving markets, TODAY
+  - YouTube most-popular chart:     what's trending in video, TODAY
+  - Reddit r/all top posts:         what's trending in social, TODAY
   - Sentiment proxies (Fear-Greed): weekly economic-mood indices from
                                      fixed keyword baskets, updated
                                      going back ~5 years
@@ -48,18 +50,21 @@ Source modules (all under sources/):
   - trends_source.py             Google Trends top searches (public RSS) — LIVE
   - news_source.py               APITube top headlines — LIVE
   - finance_news_source.py       marketaux top financial news — LIVE
+  - youtube_source.py            YouTube most-popular chart — LIVE
+  - social_source.py             Reddit r/all top posts (Twitter/X
+                                  excluded — its API has no viable free
+                                  tier since 2023, see the module
+                                  docstring) — LIVE
   - sentiment_proxies_source.py  7 economic/behavioral mood indices
                                   (Fear-Greed, Fat/Sugar, Escapism,
                                   Dating Isolation, Family Confidence,
                                   Wedding Confidence, Fitness Shift)
-                                  + 5 cross-feature composites — LIVE
-  - youtube_source.py            YouTube top trending videos — TODO
-  - social_source.py             Reddit/Twitter top posts — TODO
+                                  + 4 cross-feature composites — LIVE
   - sentiment.py                 Shared VADER wrapper used by news/
-                                  finance_news/trends (NOT used by
-                                  sentiment_proxies_source.py, which
-                                  scores search-interest numbers, not
-                                  text)
+                                  finance_news/trends/youtube/social
+                                  (NOT used by sentiment_proxies_source.py,
+                                  which scores search-interest numbers,
+                                  not text)
   - chart_source.py, feature_estimation.py   used internally by
                                   spotify_source.py, not run directly
 
@@ -67,8 +72,11 @@ Setup:
     Same as sources/spotify_source.py, plus:
         pip install vaderSentiment pytrends pandas
     Get free API keys and add to your .env:
-        APITUBE_API_KEY=...     https://apitube.io
-        MARKETAUX_API_KEY=...   https://www.marketaux.com
+        APITUBE_API_KEY=...        https://apitube.io
+        MARKETAUX_API_KEY=...      https://www.marketaux.com
+        YOUTUBE_API_KEY=...        https://console.cloud.google.com/apis/credentials
+        REDDIT_CLIENT_ID=...       https://www.reddit.com/prefs/apps
+        REDDIT_CLIENT_SECRET=...   https://www.reddit.com/prefs/apps
 
     python build_dataset.py   (run from the repo root)
 
@@ -77,6 +85,8 @@ Output (all in data/):
     trends_top_YYYY-MM-DD.csv          (daily)
     news_top_YYYY-MM-DD.csv            (daily)
     finance_news_top_YYYY-MM-DD.csv    (daily)
+    youtube_top_YYYY-MM-DD.csv         (daily)
+    social_top_YYYY-MM-DD.csv          (daily)
     sentiment_proxies_weekly.csv       (ongoing time series, rewritten
                                          each run — not dated)
 """
@@ -93,13 +103,11 @@ from sources import (
     finance_news_source,
     news_source,
     sentiment_proxies_source,
+    social_source,
     spotify_source,
     trends_source,
+    youtube_source,
 )
-
-# --- Source modules: uncomment as each one is implemented ---
-# from sources import youtube_source
-# from sources import social_source
 
 log = logging.getLogger(__name__)
 
@@ -130,6 +138,9 @@ def build_dataset(
     lastfm_api_key: str | None = None,
     apitube_api_key: str | None = None,
     marketaux_api_key: str | None = None,
+    youtube_api_key: str | None = None,
+    reddit_client_id: str | None = None,
+    reddit_client_secret: str | None = None,
 ) -> dict:
     """
     Runs every source concurrently and returns {source_name: output_csv_path
@@ -169,14 +180,20 @@ def build_dataset(
             sentiment_proxies_source.fetch_all_sentiment_proxies,
             sentiment_proxies_source.save_to_csv,
         ),
-        # "youtube": lambda: _run_source(
-        #     "youtube", lambda: youtube_source.fetch_top_videos(limit=50),
-        #     youtube_source.save_to_csv,
-        # ),  # TODO: build youtube_source.py
-        # "social": lambda: _run_source(
-        #     "social", lambda: social_source.fetch_top_posts(limit=50),
-        #     social_source.save_to_csv,
-        # ),  # TODO: build social_source.py
+        "youtube": lambda: _run_source(
+            "youtube",
+            lambda: youtube_source.fetch_top_videos(limit=50, api_key=youtube_api_key),
+            youtube_source.save_to_csv,
+        ),
+        "social": lambda: _run_source(
+            "social",
+            lambda: social_source.fetch_top_posts(
+                limit=50,
+                client_id=reddit_client_id,
+                client_secret=reddit_client_secret,
+            ),
+            social_source.save_to_csv,
+        ),
     }
 
     results = {}
@@ -200,6 +217,9 @@ def main():
     lastfm_api_key = os.environ.get("LASTFM_API_KEY")  # optional
     apitube_api_key = os.environ.get("APITUBE_API_KEY")  # optional
     marketaux_api_key = os.environ.get("MARKETAUX_API_KEY")  # optional
+    youtube_api_key = os.environ.get("YOUTUBE_API_KEY")  # optional
+    reddit_client_id = os.environ.get("REDDIT_CLIENT_ID")  # optional
+    reddit_client_secret = os.environ.get("REDDIT_CLIENT_SECRET")  # optional
 
     if not client_id or not client_secret:
         log.error(
@@ -216,6 +236,9 @@ def main():
         lastfm_api_key,
         apitube_api_key,
         marketaux_api_key,
+        youtube_api_key,
+        reddit_client_id,
+        reddit_client_secret,
     )
     for name, out_path in results.items():
         status = out_path if out_path is not None else "FAILED — see warnings above"

@@ -30,8 +30,11 @@ ALL 7 feature groups from the source document are implemented:
   5. Divorce and Birth Rate Confidence    (family-formation confidence)
   6. Wedding Industry Confidence Index    (future financial confidence)
   7. Fitness Spending Shift Index         (discretionary spending)
-...plus the 5 cross-feature composites (desperation, future-commitment,
-escapism, fear-greed, overall-confidence) that combine them.
+...plus 4 cross-feature composites (desperation, future-commitment,
+escapism, overall-confidence) that combine them. (A 5th,
+"fear_greed_composite", was removed — it was a duplicate of the
+fear-greed group's own asset_spectrum_zscore column, not a distinct
+signal; use asset_spectrum_zscore directly.)
 
 Each feature group is a short `fetch_<name>_indices()` function built
 on two shared primitives: `fetch_and_zscore_baskets()` (fetch every
@@ -461,9 +464,11 @@ def fetch_all_sentiment_proxies(geo: str = "US") -> pd.DataFrame:
     combined["escapism_composite"] = safe_mean(
         ["escapism_index", "fat_sugar_ratio", "social_withdrawal_ratio"]
     )
-    combined["fear_greed_composite"] = combined.get(
-        "asset_spectrum_zscore", pd.Series(index=combined.index, dtype=float)
-    )
+    # NOTE: no separate "fear_greed_composite" column — it was previously
+    # just a copy of asset_spectrum_zscore (the fear-greed group's own
+    # composite), a redundant duplicate column with no distinct signal.
+    # asset_spectrum_zscore (from fetch_fear_greed_indices()) IS the
+    # fear-greed composite; use it directly.
     combined["overall_confidence_index"] = (
         combined["future_commitment_composite"] - combined["desperation_composite"]
     )

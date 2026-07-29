@@ -21,9 +21,14 @@ READ THIS FIRST:
     sentiment.overall.{score,polarity}.
   - We compute BOTH: VADER on title+description (via sentiment.py, so
     every source in this pipeline has a comparable scorer) AND keep
-    APITube's own sentiment.overall score/polarity side by side — a
+    APITube's own provider_sentiment_score side by side — a
     general-purpose lexicon scorer and a provider that scored the FULL
     article body can and do disagree; both are kept for comparison.
+    APITube's own sentiment.overall.polarity is NOT kept separately —
+    confirmed live it's just a bucketed version of score (roughly
+    score < -0.03 -> negative, > 0.03 -> positive, else neutral), a
+    redundant derived column any modeling step can recompute from
+    provider_sentiment_score if it wants that bucketing.
   - Confirmed live: on a free/trial plan, content fields (description,
     body, source domain) are truncated with a trailing
     "[Upgrade subscription plan]" marker — titles are NOT truncated.
@@ -151,7 +156,6 @@ def fetch_top_news(limit: int = 50, api_key: str | None = None) -> list[dict]:
                 "published_at": article.get("published_at"),
                 "source_domain": source.get("domain"),
                 "provider_sentiment_score": sentiment_overall.get("score"),
-                "provider_sentiment_polarity": sentiment_overall.get("polarity"),
                 **vader,
             }
         )
@@ -172,7 +176,6 @@ def save_to_csv(articles: list[dict], output_dir: str = "data") -> Path:
         "published_at",
         "source_domain",
         "provider_sentiment_score",
-        "provider_sentiment_polarity",
         "sentiment_compound",
         "sentiment_pos",
         "sentiment_neu",
