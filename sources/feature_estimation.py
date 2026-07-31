@@ -10,10 +10,16 @@ is no usable text proxy for BPM, so it's left blank unless the real API
 call succeeds (see spotify_source.py).
 
 READ THIS FIRST — these are proxies, not measurements:
-  - Valence: moderately reliable — lyrics sentiment correlates with
-    perceived valence, but Spotify's own valence score itself only shows
-    a moderate correlation with human mood ratings, so you're
-    approximating an already-imperfect construct.
+  - Valence: moderately reliable when lyrics are available — lyrics
+    sentiment correlates with perceived valence, but Spotify's own
+    valence score itself only shows a moderate correlation with human
+    mood ratings, so you're approximating an already-imperfect
+    construct. Genius.com sits behind Cloudflare bot-protection that
+    403s requests from cloud/CI IP ranges (confirmed on GitHub Actions'
+    runners, works fine from a residential IP) — when lyrics can't be
+    fetched at all, valence falls back to a coarse genre-based prior
+    (GENRE_PRIORS), same as energy/danceability/loudness, rather than
+    going unestimated.
   - Energy: weak — arousal is hard to infer from lyrics text alone;
     real energy depends heavily on loudness/tempo/timbre, none of which
     exist in text. We fall back to a coarse genre-based prior.
@@ -120,28 +126,28 @@ def fetch_artist_tags(lastfm_api_key: str, artist: str) -> list[str]:
 # datasets. These are NOT per-track measurements — treat as weak defaults
 # only when no better signal exists.
 GENRE_PRIORS = {
-    "edm":        {"energy": 0.85, "danceability": 0.75, "loudness": -5.0},
-    "dance":      {"energy": 0.80, "danceability": 0.78, "loudness": -5.5},
-    "house":      {"energy": 0.78, "danceability": 0.80, "loudness": -6.0},
-    "pop":        {"energy": 0.65, "danceability": 0.68, "loudness": -6.0},
-    "hip hop":    {"energy": 0.65, "danceability": 0.72, "loudness": -6.5},
-    "rap":        {"energy": 0.65, "danceability": 0.70, "loudness": -6.5},
-    "rock":       {"energy": 0.75, "danceability": 0.50, "loudness": -6.5},
-    "metal":      {"energy": 0.90, "danceability": 0.40, "loudness": -5.5},
-    "punk":       {"energy": 0.88, "danceability": 0.45, "loudness": -5.5},
-    "r&b":        {"energy": 0.55, "danceability": 0.65, "loudness": -7.5},
-    "soul":       {"energy": 0.50, "danceability": 0.60, "loudness": -8.0},
-    "country":    {"energy": 0.55, "danceability": 0.55, "loudness": -7.0},
-    "folk":       {"energy": 0.35, "danceability": 0.45, "loudness": -10.0},
-    "acoustic":   {"energy": 0.30, "danceability": 0.40, "loudness": -11.0},
-    "indie":      {"energy": 0.55, "danceability": 0.55, "loudness": -8.0},
-    "jazz":       {"energy": 0.40, "danceability": 0.50, "loudness": -11.0},
-    "classical":  {"energy": 0.20, "danceability": 0.25, "loudness": -18.0},
-    "ambient":    {"energy": 0.15, "danceability": 0.25, "loudness": -16.0},
-    "latin":      {"energy": 0.75, "danceability": 0.78, "loudness": -5.5},
-    "reggaeton":  {"energy": 0.75, "danceability": 0.82, "loudness": -5.0},
+    "edm":        {"energy": 0.85, "danceability": 0.75, "loudness": -5.0, "valence": 0.65},
+    "dance":      {"energy": 0.80, "danceability": 0.78, "loudness": -5.5, "valence": 0.65},
+    "house":      {"energy": 0.78, "danceability": 0.80, "loudness": -6.0, "valence": 0.62},
+    "pop":        {"energy": 0.65, "danceability": 0.68, "loudness": -6.0, "valence": 0.60},
+    "hip hop":    {"energy": 0.65, "danceability": 0.72, "loudness": -6.5, "valence": 0.55},
+    "rap":        {"energy": 0.65, "danceability": 0.70, "loudness": -6.5, "valence": 0.50},
+    "rock":       {"energy": 0.75, "danceability": 0.50, "loudness": -6.5, "valence": 0.50},
+    "metal":      {"energy": 0.90, "danceability": 0.40, "loudness": -5.5, "valence": 0.35},
+    "punk":       {"energy": 0.88, "danceability": 0.45, "loudness": -5.5, "valence": 0.40},
+    "r&b":        {"energy": 0.55, "danceability": 0.65, "loudness": -7.5, "valence": 0.50},
+    "soul":       {"energy": 0.50, "danceability": 0.60, "loudness": -8.0, "valence": 0.55},
+    "country":    {"energy": 0.55, "danceability": 0.55, "loudness": -7.0, "valence": 0.55},
+    "folk":       {"energy": 0.35, "danceability": 0.45, "loudness": -10.0, "valence": 0.45},
+    "acoustic":   {"energy": 0.30, "danceability": 0.40, "loudness": -11.0, "valence": 0.45},
+    "indie":      {"energy": 0.55, "danceability": 0.55, "loudness": -8.0, "valence": 0.45},
+    "jazz":       {"energy": 0.40, "danceability": 0.50, "loudness": -11.0, "valence": 0.55},
+    "classical":  {"energy": 0.20, "danceability": 0.25, "loudness": -18.0, "valence": 0.40},
+    "ambient":    {"energy": 0.15, "danceability": 0.25, "loudness": -16.0, "valence": 0.35},
+    "latin":      {"energy": 0.75, "danceability": 0.78, "loudness": -5.5, "valence": 0.70},
+    "reggaeton":  {"energy": 0.75, "danceability": 0.82, "loudness": -5.0, "valence": 0.70},
 }
-DEFAULT_PRIOR = {"energy": 0.55, "danceability": 0.55, "loudness": -8.0}
+DEFAULT_PRIOR = {"energy": 0.55, "danceability": 0.55, "loudness": -8.0, "valence": 0.50}
 
 
 def genre_based_priors(tags: list[str]) -> dict:

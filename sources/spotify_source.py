@@ -273,7 +273,7 @@ def collect_top50(
             track.get("loudness"), track.get("loudness_prior")
         )
         track["valence_final"] = _coalesce_mean(
-            track.get("valence"), track.get("valence_est")
+            track.get("valence"), track.get("valence_est"), track.get("valence_prior")
         )
 
     return tracks
