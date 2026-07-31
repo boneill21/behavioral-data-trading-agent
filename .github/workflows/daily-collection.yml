@@ -1,0 +1,72 @@
+name: Daily data collection
+
+# Runs build_dataset.py once a day and commits whatever new CSVs it
+# produces back into data/ — this is the only thing that makes the
+# daily/weekly snapshots in this repo an actual growing time series
+# instead of "whatever happened to be collected by hand." See
+# build_dataset.py's docstring for what each source does; this workflow
+# just runs it on a schedule and persists the output.
+#
+# Secrets required (Settings -> Secrets and variables -> Actions):
+#   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET   (required)
+#   GENIUS_ACCESS_TOKEN, LASTFM_API_KEY        (optional — NLP feature estimation)
+#   APITUBE_API_KEY, MARKETAUX_API_KEY         (optional — news/finance_news)
+#   YOUTUBE_API_KEY                            (optional — youtube)
+#   REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET     (optional — social; not yet set)
+# Any missing optional secret just means that source logs "not set" and
+# is skipped for the day — build_dataset.py already handles this per
+# source, nothing special needed here.
+#
+# NOTE: GitHub disables scheduled workflows after 60 days with no
+# repository activity. Daily commits from this workflow itself should
+# keep that from ever triggering, but if the schedule silently stops
+# firing, check Settings -> Actions and re-enable it.
+
+on:
+  schedule:
+    - cron: "0 13 * * *"  # 13:00 UTC daily
+  workflow_dispatch: {}    # allows manual "Run workflow" from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          python -m textblob.download_corpora
+
+      - name: Run build_dataset.py
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          GENIUS_ACCESS_TOKEN: ${{ secrets.GENIUS_ACCESS_TOKEN }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          APITUBE_API_KEY: ${{ secrets.APITUBE_API_KEY }}
+          MARKETAUX_API_KEY: ${{ secrets.MARKETAUX_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+        run: python build_dataset.py
+
+      - name: Commit and push new data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No new data to commit."
+          else
+            git commit -m "Daily data collection: $(date -u +%Y-%m-%d)"
+            git push
+          fi
