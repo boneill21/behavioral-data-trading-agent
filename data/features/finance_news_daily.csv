@@ -1,0 +1,5 @@
+snapshot_date,article_count,sentiment_compound_mean,provider_sentiment_avg_mean,entity_count_sum
+2026-07-27,3,0.3430,,0
+2026-07-31,3,-0.0427,,0
+2026-08-01,3,0.0264,,0
+2026-08-02,3,-0.4396,,0

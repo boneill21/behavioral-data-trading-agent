@@ -211,6 +211,9 @@ def build_dataset(
 
 
 def main():
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+    )
     client_id = os.environ.get("SPOTIFY_CLIENT_ID")
     client_secret = os.environ.get("SPOTIFY_CLIENT_SECRET")
     genius_token = os.environ.get("GENIUS_ACCESS_TOKEN")  # optional

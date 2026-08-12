@@ -105,6 +105,7 @@ log = logging.getLogger(__name__)
 
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 API_BASE = "https://api.spotify.com/v1"
+MAX_RETRY_AFTER_SECONDS = 5
 
 AUDIO_FEATURE_COLUMNS = [
     "danceability",
@@ -164,7 +165,11 @@ def get_audio_features(token: str, track_ids: list[str]) -> dict[str, dict]:
             return {}
 
         if resp.status_code == 429:
-            retry_after = int(resp.headers.get("Retry-After", 1))
+            # Capped: confirmed live in spotify_backfill.py that blindly
+            # honoring a server-sent Retry-After can mean sleeping for
+            # HOURS (Spotify sent 55441s on its /v1/search rate limit) —
+            # never trust that header's scale without an upper bound.
+            retry_after = min(int(resp.headers.get("Retry-After", 1)), MAX_RETRY_AFTER_SECONDS)
             log.warning("Rate limited on audio-features, waiting %ss", retry_after)
             time.sleep(retry_after)
             # Retry this batch once

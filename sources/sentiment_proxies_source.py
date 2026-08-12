@@ -254,19 +254,23 @@ def fetch_basket_interest(
     return None
 
 
-def rolling_zscore(series: pd.Series) -> pd.Series:
+def rolling_zscore(
+    series: pd.Series,
+    window: int = ROLLING_WINDOW_WEEKS,
+    min_periods: int = MIN_PERIODS_WEEKS,
+) -> pd.Series:
     """
-    Converts a weekly interest series to a rolling z-score: how many
-    standard deviations above/below ITS OWN recent (13-week) average
-    this week's value is. NaN for the first MIN_PERIODS_WEEKS weeks of
-    any series, by design (see module docstring).
+    Converts an interest series to a rolling z-score: how many standard
+    deviations above/below ITS OWN recent average this period's value
+    is. NaN for the first `min_periods` periods of any series, by
+    design (see module docstring). Defaults match this module's own
+    weekly live fetch (13-week window); pass different values for
+    other cadences — e.g. features/trends_reconcile.py reuses this on
+    MONTHLY historical data with a 3-month window, the monthly
+    equivalent of "13 weeks ~ 90 days."
     """
-    rolling_mean = series.rolling(
-        window=ROLLING_WINDOW_WEEKS, min_periods=MIN_PERIODS_WEEKS
-    ).mean()
-    rolling_std = series.rolling(
-        window=ROLLING_WINDOW_WEEKS, min_periods=MIN_PERIODS_WEEKS
-    ).std()
+    rolling_mean = series.rolling(window=window, min_periods=min_periods).mean()
+    rolling_std = series.rolling(window=window, min_periods=min_periods).std()
     return (series - rolling_mean) / rolling_std
 
 
@@ -313,8 +317,7 @@ def basket_mean(z: pd.DataFrame, baskets: dict, *basket_names: str) -> pd.Series
     return z[cols].mean(axis=1) if cols else pd.Series(index=z.index, dtype=float)
 
 
-def fetch_fat_sugar_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(FAT_SUGAR_BASKETS, geo=geo)
+def compute_fat_sugar_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -325,14 +328,17 @@ def fetch_fat_sugar_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_fear_greed_indices(geo: str = "US") -> pd.DataFrame:
+def fetch_fat_sugar_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_fat_sugar_indices(fetch_and_zscore_baskets(FAT_SUGAR_BASKETS, geo=geo))
+
+
+def compute_fear_greed_indices(z: pd.DataFrame) -> pd.DataFrame:
     """
     Composites are computed from POOLED per-keyword z-scores (not a
     mean-of-basket-means), so composites spanning baskets of different
     sizes (e.g. speculation + leverage) weight every keyword equally
     regardless of which basket it came from.
     """
-    z = fetch_and_zscore_baskets(FEAR_GREED_BASKETS, geo=geo)
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -346,8 +352,11 @@ def fetch_fear_greed_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_escapism_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(ESCAPISM_BASKETS, geo=geo)
+def fetch_fear_greed_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_fear_greed_indices(fetch_and_zscore_baskets(FEAR_GREED_BASKETS, geo=geo))
+
+
+def compute_escapism_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -356,8 +365,11 @@ def fetch_escapism_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_dating_isolation_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(DATING_ISOLATION_BASKETS, geo=geo)
+def fetch_escapism_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_escapism_indices(fetch_and_zscore_baskets(ESCAPISM_BASKETS, geo=geo))
+
+
+def compute_dating_isolation_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -370,8 +382,13 @@ def fetch_dating_isolation_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_family_confidence_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(FAMILY_CONFIDENCE_BASKETS, geo=geo)
+def fetch_dating_isolation_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_dating_isolation_indices(
+        fetch_and_zscore_baskets(DATING_ISOLATION_BASKETS, geo=geo)
+    )
+
+
+def compute_family_confidence_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -386,8 +403,13 @@ def fetch_family_confidence_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_wedding_confidence_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(WEDDING_CONFIDENCE_BASKETS, geo=geo)
+def fetch_family_confidence_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_family_confidence_indices(
+        fetch_and_zscore_baskets(FAMILY_CONFIDENCE_BASKETS, geo=geo)
+    )
+
+
+def compute_wedding_confidence_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -398,8 +420,13 @@ def fetch_wedding_confidence_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
-def fetch_fitness_shift_indices(geo: str = "US") -> pd.DataFrame:
-    z = fetch_and_zscore_baskets(FITNESS_SHIFT_BASKETS, geo=geo)
+def fetch_wedding_confidence_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_wedding_confidence_indices(
+        fetch_and_zscore_baskets(WEDDING_CONFIDENCE_BASKETS, geo=geo)
+    )
+
+
+def compute_fitness_shift_indices(z: pd.DataFrame) -> pd.DataFrame:
     if z.empty:
         return pd.DataFrame()
     result = pd.DataFrame(index=z.index)
@@ -414,6 +441,21 @@ def fetch_fitness_shift_indices(geo: str = "US") -> pd.DataFrame:
     return result
 
 
+def fetch_fitness_shift_indices(geo: str = "US") -> pd.DataFrame:
+    return compute_fitness_shift_indices(fetch_and_zscore_baskets(FITNESS_SHIFT_BASKETS, geo=geo))
+
+
+COMPUTE_GROUP_FUNCTIONS = {
+    "fat_sugar": compute_fat_sugar_indices,
+    "fear_greed": compute_fear_greed_indices,
+    "escapism": compute_escapism_indices,
+    "dating_isolation": compute_dating_isolation_indices,
+    "family_confidence": compute_family_confidence_indices,
+    "wedding_confidence": compute_wedding_confidence_indices,
+    "fitness_shift": compute_fitness_shift_indices,
+}
+
+
 FEATURE_GROUP_FETCHERS = {
     "fat_sugar": fetch_fat_sugar_indices,
     "fear_greed": fetch_fear_greed_indices,
@@ -425,29 +467,17 @@ FEATURE_GROUP_FETCHERS = {
 }
 
 
-def fetch_all_sentiment_proxies(geo: str = "US") -> pd.DataFrame:
+def compute_composites(combined: pd.DataFrame) -> pd.DataFrame:
     """
-    Fetches every feature group and combines them into one wide weekly
-    DataFrame via an outer join on week_ending, then computes the
-    cross-feature composites from the source document. A feature group
-    that returns no data at all simply contributes no columns — the
-    composites below use `safe_mean`, which averages over whatever
-    input columns actually exist rather than raising a KeyError.
+    Computes the 4 cross-feature composites from the source document on
+    top of an already-assembled wide DataFrame of group indices (one
+    column per index, e.g. from concatenating COMPUTE_GROUP_FUNCTIONS'
+    outputs). A missing input column just means `safe_mean` averages
+    over whatever IS present rather than raising a KeyError — shared by
+    both the live path (fetch_all_sentiment_proxies) and the historical
+    reconciliation path (features/trends_reconcile.py), so the composite
+    formulas only live in one place.
     """
-    frames = []
-    for name, fetch_fn in FEATURE_GROUP_FETCHERS.items():
-        log.info("Fetching feature group '%s'", name)
-        df = fetch_fn(geo=geo)
-        if df.empty:
-            log.warning("Feature group '%s' returned no data.", name)
-        frames.append(df)
-
-    non_empty = [f for f in frames if not f.empty]
-    if not non_empty:
-        log.warning("All feature groups returned no data — nothing to save.")
-        return pd.DataFrame()
-
-    combined = pd.concat(non_empty, axis=1, join="outer").sort_index()
 
     def safe_mean(cols: list[str]) -> pd.Series:
         present = [c for c in cols if c in combined.columns]
@@ -474,6 +504,31 @@ def fetch_all_sentiment_proxies(geo: str = "US") -> pd.DataFrame:
     )
 
     return combined
+
+
+def fetch_all_sentiment_proxies(geo: str = "US") -> pd.DataFrame:
+    """
+    Fetches every feature group and combines them into one wide weekly
+    DataFrame via an outer join on week_ending, then computes the
+    cross-feature composites from the source document. A feature group
+    that returns no data at all simply contributes no columns — see
+    compute_composites()'s use of `safe_mean`.
+    """
+    frames = []
+    for name, fetch_fn in FEATURE_GROUP_FETCHERS.items():
+        log.info("Fetching feature group '%s'", name)
+        df = fetch_fn(geo=geo)
+        if df.empty:
+            log.warning("Feature group '%s' returned no data.", name)
+        frames.append(df)
+
+    non_empty = [f for f in frames if not f.empty]
+    if not non_empty:
+        log.warning("All feature groups returned no data — nothing to save.")
+        return pd.DataFrame()
+
+    combined = pd.concat(non_empty, axis=1, join="outer").sort_index()
+    return compute_composites(combined)
 
 
 def save_to_csv(df: pd.DataFrame, output_dir: str = "data") -> Path:

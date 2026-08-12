@@ -70,6 +70,7 @@ from .sentiment import score_text
 log = logging.getLogger(__name__)
 
 APITUBE_TOP_HEADLINES_URL = "https://api.apitube.io/v1/news/top-headlines"
+MAX_RETRY_AFTER_SECONDS = 15
 
 
 def fetch_top_news(limit: int = 50, api_key: str | None = None) -> list[dict]:
@@ -106,7 +107,11 @@ def fetch_top_news(limit: int = 50, api_key: str | None = None) -> list[dict]:
             return []
 
         if resp.status_code == 429:
-            retry_after = int(resp.headers.get("Retry-After", 5))
+            # Capped: confirmed live in spotify_backfill.py that blindly
+            # honoring a server-sent Retry-After can mean sleeping for
+            # HOURS (Spotify sent 55441s once its rate limit kicked in) —
+            # never trust that header's scale without an upper bound.
+            retry_after = min(int(resp.headers.get("Retry-After", 5)), MAX_RETRY_AFTER_SECONDS)
             log.warning(
                 "APITube rate-limited, waiting %ss before retrying once.",
                 retry_after,

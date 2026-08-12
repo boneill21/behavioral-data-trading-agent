@@ -1,0 +1,6 @@
+snapshot_date,term_count,sentiment_compound_mean,related_article_count_sum
+2026-07-26,10,0.2208,30
+2026-07-27,10,-0.2033,29
+2026-07-31,10,0.1592,30
+2026-08-01,10,0.3409,30
+2026-08-02,10,-0.1707,30
