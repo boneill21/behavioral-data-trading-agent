@@ -129,6 +129,23 @@ VADER_COLUMNS = [
     "vader_positive_share",
 ]
 
+# From sources/news_vader_backfill.py via features/news_reconcile.py.
+# Kept SEPARATE from VADER_COLUMNS (never blended) — same lexicon, very
+# different sampling: the live columns score ~50 APITube headlines per
+# day, these score up to 250 GDELT article titles per week. They are also
+# NOT forward-filled on the 5-day daily-source cap, because they are a
+# weekly signal already broadcast across its own 7 days by
+# news_reconcile.py; re-filling them would carry a week's value into the
+# next week and hide genuine collection gaps.
+VADER_HIST_COLUMNS = [
+    "vader_hist_article_count",
+    "vader_hist_sentiment_compound_mean",
+    "vader_hist_sentiment_pos_mean",
+    "vader_hist_sentiment_neg_mean",
+    "vader_hist_negative_share",
+    "vader_hist_positive_share",
+]
+
 # (daily_aggregates.py output name, column prefix)
 DAILY_ITEM_SOURCES = [
     ("finance_news", "finance_"),
@@ -313,6 +330,9 @@ def build_feature_matrix() -> pd.DataFrame:
     vader_filled = _ffill_with_cap(
         vader_sparse, full_index, DAILY_ITEM_MAX_GAP_DAYS, "vader_stale_days"
     )
+    # Already daily (each weekly value broadcast across its own 7 days by
+    # news_reconcile.py) — taken as-is, deliberately not forward-filled.
+    vader_hist_part = news[[c for c in VADER_HIST_COLUMNS if c in news.columns]]
 
     daily_item_frames = []
     for name, prefix in DAILY_ITEM_SOURCES:
@@ -325,7 +345,8 @@ def build_feature_matrix() -> pd.DataFrame:
         daily_item_frames.append(filled)
 
     matrix = pd.concat(
-        [spotify_daily, trends_filled, gdelt_part, vader_filled, *daily_item_frames],
+        [spotify_daily, trends_filled, gdelt_part, vader_filled, vader_hist_part,
+         *daily_item_frames],
         axis=1,
     )
     matrix.index.name = "date"

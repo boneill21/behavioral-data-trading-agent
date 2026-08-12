@@ -44,6 +44,16 @@ READ THIS FIRST:
     user explicitly asked to prioritize the window that actually
     overlaps Spotify data first, and revisit earlier years later once
     GDELT's rate limiting cools down. Pass --start to override.
+  - BUILT FOR SHORT, REPEATED, SCHEDULED RUNS. GDELT rate-limits this
+    endpoint hard enough that a long single run is mostly backoff, so
+    `--max-weeks` / `--max-minutes` bound one run and the next picks up
+    exactly where it stopped. The output file is rewritten after EVERY
+    successful week (not at the end of the run), and SIGINT/SIGTERM
+    stop at the next safe point, so a killed, timed-out or
+    rate-limited run never loses fetched data. Prior progress is read
+    from the committed OUTPUT as well as the local checkpoint, so a
+    fresh clone or CI runner does not re-fetch weeks already in the
+    repo.
   - RESUMABLE: checkpoints to
     data/.news_vader_backfill_checkpoint.csv after every week,
     reloaded on startup so a crash/lockout/Ctrl-C doesn't lose
@@ -73,6 +83,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import signal
 import datetime as dt
 import logging
 import time
@@ -87,12 +98,21 @@ log = logging.getLogger(__name__)
 
 GDELT_DOC_API_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 GDELT_QUERY = "sourcecountry:US"
-DEFAULT_START = dt.date(2023, 5, 18)
+# Aligned with the first week of data/sentiment_proxies_weekly.csv
+# (week_ending 2021-08-08 => week starting 2021-08-02) so this series and
+# the mood proxies cover the same span. Was 2023-05-18, which merely
+# matched Spotify's first snapshot and left ~92 weeks of mood-proxy
+# history without a matching news signal.
+DEFAULT_START = dt.date(2021, 8, 2)
 MAX_RECORDS = 50  # matches news_source.py's live top-headlines sample size
 
 GDELT_REQUEST_DELAY_SECONDS = 30.0
 MAX_RETRIES = 3
 BACKOFF_SECONDS = 90.0  # multiplied by (attempt + 1) on each retry
+
+# Set by SIGINT/SIGTERM so a bounded or interrupted run stops at the next
+# safe point with everything already on disk (see module docstring).
+_STOP_REQUESTED = False
 
 CHECKPOINT_PATH = Path("data") / ".news_vader_backfill_checkpoint.csv"
 OUTPUT_PATH = Path("data") / "news_vader_historical_weekly.csv"
@@ -206,11 +226,61 @@ def summarize_week(week_start: dt.date, articles: list[dict]) -> dict:
     }
 
 
-def _load_checkpoint() -> dict[str, dict]:
-    if not CHECKPOINT_PATH.exists():
-        return {}
-    df = pd.read_csv(CHECKPOINT_PATH)
-    return {row["week_start"]: row.to_dict() for _, row in df.iterrows()}
+def _request_stop(signum, _frame):
+    global _STOP_REQUESTED
+    _STOP_REQUESTED = True
+    log.warning(
+        "Signal %s received — finishing the current week, then stopping. "
+        "All completed weeks are already saved; re-run to resume.", signum,
+    )
+
+
+def _interruptible_sleep(seconds: float) -> None:
+    """time.sleep() that notices a stop request. Python retries sleep()
+    after a signal handler returns (PEP 475), so a plain sleep would make
+    the process sit through a 270s rate-limit backoff before reacting."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline and not _STOP_REQUESTED:
+        time.sleep(min(1.0, deadline - time.monotonic()))
+
+
+def _load_completed() -> dict[str, dict]:
+    """
+    Every week already fetched, read from BOTH the local checkpoint and
+    the committed output file.
+
+    Reading the OUTPUT too is what makes this safe to schedule: the
+    checkpoint is gitignored working state, so a fresh clone, a new
+    machine, or a CI runner has no checkpoint and would otherwise
+    re-fetch weeks that are already in the committed
+    news_vader_historical_weekly.csv — burning the GDELT rate limit on
+    data we already have.
+    """
+    completed: dict[str, dict] = {}
+    for path in (OUTPUT_PATH, CHECKPOINT_PATH):
+        if not path.exists():
+            continue
+        try:
+            df = pd.read_csv(path)
+        except Exception as exc:
+            log.warning("Could not read prior state from %s (%s) — ignoring it.",
+                        path, exc)
+            continue
+        for _, row in df.iterrows():
+            completed[str(row["week_start"])] = row.to_dict()
+    return completed
+
+
+def _write_output(completed: dict[str, dict]) -> None:
+    """Rewrites the output file from all completed weeks. Called after
+    EVERY successful week, not just at the end of a run — an interrupted
+    or rate-limited run must still leave a usable, up-to-date artifact."""
+    if not completed:
+        return
+    frame = pd.DataFrame(list(completed.values()), columns=FIELDNAMES)
+    frame = frame.sort_values("week_start")
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(OUTPUT_PATH, index=False)
 
 
 def _append_checkpoint(row: dict) -> None:
@@ -223,35 +293,78 @@ def _append_checkpoint(row: dict) -> None:
         writer.writerow(row)
 
 
-def backfill_all(start: dt.date = DEFAULT_START, end: dt.date | None = None) -> pd.DataFrame:
+def backfill_all(
+    start: dt.date = DEFAULT_START,
+    end: dt.date | None = None,
+    max_weeks: int | None = None,
+    max_minutes: float | None = None,
+) -> pd.DataFrame:
+    """
+    Fetches as many outstanding weeks as the budget allows, saving after
+    each one, and returns every completed week (including those done by
+    earlier runs).
+
+    `max_weeks`/`max_minutes` bound a single run so this can be scheduled
+    in small slices rather than run for hours — GDELT's rate limiting
+    makes a long single run mostly retries anyway. Whatever the budget,
+    progress is durable: no work is repeated on the next run.
+    """
     weeks = generate_week_starts(start, end)
-    done_weeks = _load_checkpoint()
-    remaining = [w for w in weeks if w.isoformat() not in done_weeks]
+    completed = _load_completed()
+    remaining = [w for w in weeks if w.isoformat() not in completed]
+    if max_weeks is not None:
+        remaining = remaining[:max_weeks]
 
     log.info(
-        "%d weeks total, %d already checkpointed, %d remaining (%s to %s)",
-        len(weeks),
-        len(done_weeks),
-        len(remaining),
-        start,
+        "%d weeks in range, %d already done, %d to attempt this run (%s to %s)%s",
+        len(weeks), len(completed), len(remaining), start,
         end or dt.date.today(),
+        f", time budget {max_minutes:g} min" if max_minutes else "",
     )
 
+    # Materialize whatever is already known BEFORE fetching anything.
+    # Otherwise a run that fetches nothing (entirely possible — GDELT can
+    # rate-limit every attempt) leaves the output file absent even though
+    # completed weeks exist in the gitignored checkpoint.
+    _write_output(completed)
+
+    deadline = time.monotonic() + max_minutes * 60 if max_minutes else None
+    fetched = failed = 0
+
     for i, week_start in enumerate(remaining, start=1):
+        if _STOP_REQUESTED:
+            log.warning("Stopping early at request — %d week(s) not attempted.",
+                        len(remaining) - i + 1)
+            break
+        if deadline is not None and time.monotonic() >= deadline:
+            log.info("Time budget reached — %d week(s) left for the next run.",
+                     len(remaining) - i + 1)
+            break
+
         log.info("[%d/%d] Fetching week of %s", i, len(remaining), week_start)
         articles = fetch_week_articles(week_start)
         if articles is None:
+            failed += 1
             log.warning("Skipping week of %s — fetch failed after retries.", week_start)
         else:
             row = summarize_week(week_start, articles)
             _append_checkpoint(row)
-            done_weeks[row["week_start"]] = row
-            log.info("  scored %d articles", row["article_count"])
+            completed[row["week_start"]] = row
+            # Save NOW, not at the end of the run — see _write_output().
+            _write_output(completed)
+            fetched += 1
+            log.info("  scored %d articles (saved)", row["article_count"])
 
         if i < len(remaining):
-            time.sleep(GDELT_REQUEST_DELAY_SECONDS)
+            _interruptible_sleep(GDELT_REQUEST_DELAY_SECONDS)
 
-    all_rows = [done_weeks[w.isoformat()] for w in weeks if w.isoformat() in done_weeks]
+    still_missing = len([w for w in weeks if w.isoformat() not in completed])
+    log.info(
+        "Run finished: %d fetched, %d failed, %d of %d weeks still missing overall",
+        fetched, failed, still_missing, len(weeks),
+    )
+
+    all_rows = [completed[w.isoformat()] for w in weeks if w.isoformat() in completed]
     return pd.DataFrame(all_rows, columns=FIELDNAMES).sort_values("week_start")
 
 
@@ -265,12 +378,22 @@ def main():
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
     )
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Historical GDELT article titles, VADER-scored. Resumable "
+                    "and safe to run in short scheduled slices."
+    )
     parser.add_argument("--start", type=dt.date.fromisoformat, default=DEFAULT_START)
     parser.add_argument("--end", type=dt.date.fromisoformat, default=None)
+    parser.add_argument("--max-weeks", type=int, default=None,
+                        help="Stop after this many weeks in one run.")
+    parser.add_argument("--max-minutes", type=float, default=None,
+                        help="Stop after roughly this long in one run.")
     args = parser.parse_args()
 
-    df = backfill_all(args.start, args.end)
+    signal.signal(signal.SIGINT, _request_stop)
+    signal.signal(signal.SIGTERM, _request_stop)
+
+    df = backfill_all(args.start, args.end, args.max_weeks, args.max_minutes)
     out_path = save_to_csv(df)
     log.info("Saved %d weekly rows to %s", len(df), out_path)
 
