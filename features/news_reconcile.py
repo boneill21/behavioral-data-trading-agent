@@ -60,6 +60,7 @@ log = logging.getLogger(__name__)
 
 GDELT_PATH = Path("data") / "news_historical_daily.csv"
 VADER_PATH = Path("data") / "features" / "news_daily.csv"
+VADER_HIST_PATH = Path("data") / "news_vader_historical_weekly.csv"
 
 VADER_RENAME = {
     "article_count": "vader_article_count",
@@ -68,6 +69,66 @@ VADER_RENAME = {
     "negative_share": "vader_negative_share",
     "positive_share": "vader_positive_share",
 }
+
+
+VADER_HIST_RENAME = {
+    "article_count": "vader_hist_article_count",
+    "sentiment_compound_mean": "vader_hist_sentiment_compound_mean",
+    "sentiment_pos_mean": "vader_hist_sentiment_pos_mean",
+    "sentiment_neg_mean": "vader_hist_sentiment_neg_mean",
+    "negative_share": "vader_hist_negative_share",
+    "positive_share": "vader_hist_positive_share",
+}
+
+
+def _load_vader_historical() -> pd.DataFrame | None:
+    """
+    Loads sources/news_vader_backfill.py's WEEKLY output and spreads
+    each week's value across the 7 days that week covers.
+
+    KEPT AS SEPARATE `vader_hist_*` COLUMNS, NOT BLENDED into the live
+    `vader_*` ones — same principle this module already applies to
+    GDELT vs. live VADER. Although both are VADER-scored, they sample
+    very differently: the live columns score ~50 top headlines per day
+    from APITube, while these score up to 250 GDELT article titles per
+    WEEK. Averaging two different sampling regimes into one column
+    would create a discontinuity at the join date that looks like a
+    real change in news sentiment.
+
+    BROADCAST ACROSS THE WEEK, NOT FORWARD-FILLED. Each value is a
+    weekly aggregate, so it genuinely describes all 7 of its own days;
+    assigning it to those days states what was measured. It is NOT
+    carried past its own week — that would be forward-filling, which
+    build_feature_matrix.py handles separately and with explicit
+    staleness caps.
+    """
+    if not VADER_HIST_PATH.exists():
+        log.warning(
+            "%s not found — run `python -m sources.news_vader_backfill` to "
+            "add historical VADER news sentiment (the live vader_* columns "
+            "only start when daily collection began).", VADER_HIST_PATH,
+        )
+        return None
+
+    weekly = pd.read_csv(VADER_HIST_PATH)
+    weekly["week_start"] = pd.to_datetime(weekly["week_start"])
+    weekly = weekly.rename(columns=VADER_HIST_RENAME)
+    keep = [c for c in VADER_HIST_RENAME.values() if c in weekly.columns]
+
+    daily = []
+    for _, row in weekly.iterrows():
+        for offset in range(7):
+            record = {"date": row["week_start"] + pd.Timedelta(days=offset)}
+            record.update({c: row[c] for c in keep})
+            daily.append(record)
+    frame = pd.DataFrame(daily)
+    frame["date"] = frame["date"].dt.date.astype(str)
+    frame = frame.set_index("date").sort_index()
+    log.info(
+        "Loaded %d historical VADER weeks from %s -> %d daily rows",
+        len(weekly), VADER_HIST_PATH, len(frame),
+    )
+    return frame
 
 
 def reconcile() -> pd.DataFrame:
@@ -94,6 +155,10 @@ def reconcile() -> pd.DataFrame:
         log.warning(
             "%s not found — run features/daily_aggregates.py first.", VADER_PATH
         )
+
+    vader_hist = _load_vader_historical()
+    if vader_hist is not None:
+        frames.append(vader_hist)
 
     if not frames:
         log.warning("Nothing to reconcile — no inputs found.")

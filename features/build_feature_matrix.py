@@ -51,13 +51,17 @@ READ THIS FIRST:
     (unfilled) cadence BEFORE forward-filling — mixing an
     already-filled weekly series with an already-filled monthly
     series would blend two different rolling z-score windows on the
-    same calendar day. Note the live file is missing 5 index/ratio
-    columns the historical file has (escapism_index,
-    relationship_stress_index, family_planning_confidence,
-    family_confidence_ratio, wedding_confidence_index) — those groups
-    just aren't in the live collection's scope; they show real NaN
-    for the whole 2021-07+ period rather than being backfilled or
-    dropped.
+    same calendar day. FIXED 2026-08-12: the live file was long
+    believed to be permanently missing 5 index/ratio columns the
+    historical file has (escapism_index, relationship_stress_index,
+    family_planning_confidence, family_confidence_ratio,
+    wedding_confidence_index), described as "not in the live
+    collection's scope." That was wrong — they were casualties of
+    sentiment_proxies_source.py rewriting its whole file each run and
+    dropping whichever Google Trends baskets failed that day. With
+    that writer now merging instead of overwriting, all 5 are present
+    and 100% populated across the matrix, and they are legitimate
+    model features.
   - NEWS: data/features/news_daily.csv (live VADER daily aggregate)
     is NOT loaded separately here — it's already folded into
     news_reconciled_daily.csv's vader_* columns (see

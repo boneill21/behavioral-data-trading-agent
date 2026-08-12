@@ -22,11 +22,15 @@ READ THIS FIRST:
     the 7 sentiment_proxies_source.py composite/index groups that are
     in the live weekly collection's scope. KMeans needs a complete
     matrix (no NaN), and these are the only mood columns with enough
-    real history to cluster on meaningfully right now. Explicitly
-    EXCLUDED: the 5 index/ratio columns not in the live weekly
-    file's scope (social_engagement_index, social_withdrawal_ratio,
-    relationship_stress_index, family_planning_confidence,
-    family_confidence_ratio — 100% NaN in feature_matrix.csv), and
+    real history to cluster on meaningfully right now. NOTE (2026-08-12):
+    social_engagement_index, social_withdrawal_ratio,
+    relationship_stress_index, family_planning_confidence and
+    family_confidence_ratio were previously excluded here as "100%
+    NaN / not in the live file's scope." That diagnosis was wrong —
+    they were being lost by sentiment_proxies_source.py's
+    overwrite-on-every-run writer, which is now fixed; all 5 are
+    fully populated and SHOULD be added to the column lists when this
+    module is rewritten for the supervised label. Still excluded:
     every per-item daily aggregate (finance_/trend_topic_/youtube_/
     social_/vader_*) and gdelt_avg_tone — all >99% NaN as of this
     writing since live collection for those only just started (or,

@@ -242,9 +242,60 @@ def backfill_all() -> pd.DataFrame:
 
 
 def save_to_csv(df: pd.DataFrame, output_dir: str = "data") -> Path:
+    """
+    Writes the long (date, metric, value) table, MERGING with whatever
+    is already on disk rather than overwriting it.
+
+    WHY THIS MERGES: GDELT rate-limits hard enough that a run routinely
+    comes back with only some of its year-chunks (the module docstring
+    documents 429s persisting 10+ minutes). Because this file used to be
+    rewritten in full, a partly-successful re-run would REPLACE years of
+    previously-fetched history with whatever the current run happened to
+    get — so re-running to fill one gap could destroy six good years.
+    That exact failure mode already cost this project data in
+    sources/sentiment_proxies_source.py; the same guard is applied here.
+
+    Merge semantics: keyed on (date, metric), a freshly-fetched value
+    wins over a stored one — so re-running still repairs or updates
+    anything already present — and any (date, metric) the current run
+    did not return keeps its stored value. A run that collected nothing
+    is refused outright.
+    """
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     out_path = Path(output_dir) / "news_historical_daily.csv"
-    df.to_csv(out_path, index=False)
+
+    if df.empty:
+        log.error(
+            "Refusing to write %s: this run collected no rows and writing "
+            "it would destroy existing history. File left untouched.",
+            out_path,
+        )
+        return out_path
+
+    combined = df
+    if out_path.exists():
+        try:
+            stored = pd.read_csv(out_path)
+            stored["date"] = stored["date"].astype(str)
+            before = len(stored)
+            # Fresh rows last so drop_duplicates(keep="last") prefers them.
+            combined = pd.concat([stored, df], ignore_index=True)
+            combined = combined.drop_duplicates(
+                subset=["date", "metric"], keep="last"
+            )
+            log.info(
+                "Merged with existing file: %d stored rows + %d fetched -> %d "
+                "(%d preserved from disk)",
+                before, len(df), len(combined), len(combined) - len(df),
+            )
+        except Exception as exc:
+            log.warning(
+                "Could not merge with existing %s (%s: %s) — writing this "
+                "run's rows only.", out_path, type(exc).__name__, exc,
+            )
+
+    combined = combined.sort_values(["metric", "date"])
+    combined.to_csv(out_path, index=False)
     return out_path
 
 
