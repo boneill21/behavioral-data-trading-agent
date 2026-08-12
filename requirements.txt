@@ -8,3 +8,7 @@ vaderSentiment
 pytrends
 trendspy
 pandas
+scikit-learn
+xgboost
+joblib
+yfinance

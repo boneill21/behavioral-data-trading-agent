@@ -1,10 +1,21 @@
 # consumer-regime-detection
 
-Daily/weekly data pipeline that pulls Spotify chart activity alongside independent public-mood signals — news, search trends, financial-news sentiment, and a set of behavioral/economic "regime" proxies — to explore whether shifts in consumer sentiment or economic mood line up with shifts in what people are streaming.
+Daily/weekly data pipeline that collects consumer-mood signals — Spotify chart activity, news, search trends, financial-news sentiment, and a set of behavioral/economic proxies — and tests whether they can **predict next week's market regime**, where the regime is defined from realized asset prices.
 
 ## Why
 
-Music consumption is often treated as a lagging cultural indicator, but it may also carry a real-time signal about collective mood. This project doesn't assume that link exists — it builds independent, comparable daily/weekly snapshots of both sides (what's popular in music, and what the broader "regime" of public/economic mood looks like) so that correlation can actually be tested later, rather than assumed.
+Consumer sentiment is usually measured by survey, on a lag. This project asks whether the traces people leave incidentally — what they stream, search, post, and read — carry the same signal earlier, and whether that signal is strong enough to anticipate how capital actually behaves.
+
+The question is posed as a supervised prediction problem with a strict separation between the two sides:
+
+- **Features** (`sources/` -> `features/`) — alternative data only. Everything is observable **at** prediction time.
+- **Labels** (`labels/`) — realized asset prices only. Describes the week **after** the features, so it is unknown at prediction time.
+
+The regime taxonomy follows Peter Atwater's *The Confidence Map*, which reads confidence on two independent axes rather than as a single scalar: **certainty** (how predictable the future feels) and **control** (how much agency people feel over outcomes). Each axis is measured from realized prices — certainty as rotation along a fixed risk ladder, control as volatility-normalized dispersion across sectors — giving four quadrants plus a baseline.
+
+That feature/label boundary is enforced structurally, as a directory boundary, because it blurred once during design: market data is genuinely useful as a *predictor*, and letting any of it cross into the feature side would quietly turn the research question into a tautology.
+
+**Status:** collection, feature engineering, and label construction are built and validated. The model in `model/` still implements the earlier unsupervised design and has **not** yet been migrated to train against these labels — see Roadmap.
 
 ## What it collects
 
@@ -18,6 +29,7 @@ Each data source is independent and answers a different question. Nothing is joi
 | `sources/finance_news_source.py` | What's moving financial markets (marketaux) | Daily snapshot |
 | `sources/youtube_source.py` | What's popular in video (YouTube's own most-popular chart) | Daily snapshot |
 | `sources/social_source.py` | What's trending on Reddit (r/all top posts; Twitter/X excluded — no viable free API tier since 2023) | Daily snapshot |
+| `sources/market_source.py` | **Label side, not a feature.** Daily total-return prices for the 6 risk-ladder rungs, 11 SPDR sectors, and `^SKEW` — the raw material for the regime ground truth | Manual/occasional |
 | `sources/sentiment_proxies_source.py` | 7 behavioral/economic mood indices (Fear-Greed spectrum, fat/sugar cravings, escapism, dating-app isolation, divorce/birth-rate confidence, wedding confidence, fitness spending) derived from fixed Google Trends keyword baskets, plus 4 cross-feature composites | Weekly time series (~5 years back) |
 
 Sentiment on text (news headlines, financial-news descriptions) is scored two ways: the provider's own sentiment score where available, and independently via VADER (`sources/sentiment.py`) — both are kept, since they sometimes disagree.
@@ -76,6 +88,44 @@ Run the historical backfills (one-time/occasional, not part of `build_dataset.py
 ```bash
 python -m sources.trends_backfill    # Google Trends to 2004
 python -m sources.news_backfill      # GDELT daily news tone/volume, best-effort to 2015
+python -m sources.spotify_backfill --input path/to/top50.csv --region US
+    # Ingests a third-party historical Spotify Top-50 CSV (see the module's
+    # docstring for the exact expected shape/source) into this project's
+    # schema, running the same NLP feature estimation used for live rows.
+    # Resumable — progress checkpoints to data/.spotify_backfill_checkpoint.csv
+    # every 10 tracks, so a crash/hang/Ctrl-C doesn't lose completed work.
+```
+
+Runs entirely unattended on a daily schedule via
+`.github/workflows/daily-collection.yml` (GitHub Actions cron, plus manual
+`workflow_dispatch`) — it runs `build_dataset.py` and commits any new CSVs
+back into `data/`, which is why `data/` is tracked in git rather than
+gitignored. See that workflow file for required repo secrets.
+
+Once collection has produced data, turn the raw per-item snapshots and
+disconnected Spotify eras into model-ready features:
+
+```bash
+python -m features.daily_aggregates   # collapse each day's ~50 rows/source into 1 summary row/day
+python -m features.spotify_merge      # combine historical + live top50 into one continuous series
+python -m features.trends_reconcile   # historical Trends -> monthly z-scored indices (2004+)
+python -m features.news_reconcile     # join GDELT historical + live VADER news signals by date
+python -m features.build_feature_matrix   # final: daily wide matrix, forward-filled, with derived (lag/delta/rolling/spike) features
+```
+
+Build the regime labels (ground truth). This is the **label** side of the
+project and never touches the feature matrix — see `labels/__init__.py`:
+
+```bash
+python -m sources.market_source        # pull raw prices first (manual, not part of build_dataset.py)
+python -m labels.build_regime_labels   # runs both axes internally -> data/regime_labels_weekly.csv
+```
+
+Train and run the regime-detection model:
+
+```bash
+python -m model.regime_train     # KMeans regime discovery (weekly mood signals only) + XGBoost classifier, saves to model/artifacts/
+python -m model.regime_predict   # classifies the most recent week into a regime; --week-ending YYYY-MM-DD for any past week
 ```
 
 ## Output
@@ -92,6 +142,17 @@ data/social_top_YYYY-MM-DD.csv          daily top Reddit posts
 data/sentiment_proxies_weekly.csv       ongoing weekly time series (rewritten each run, not dated)
 data/trends_historical_raw.csv          Google Trends backfill to 2004, raw (not z-scored), rewritten each run
 data/news_historical_daily.csv          GDELT daily news tone/volume, best-effort back to 2015, rewritten each run
+data/top50_historical_ingested.csv      third-party historical Spotify Top 50 (2023-2024), ingested into this project's schema
+data/top50_full_history.csv             historical + live Spotify Top 50 combined into one continuous series (from features/spotify_merge.py)
+data/features/<source>_daily.csv        per-source daily summaries (from features/daily_aggregates.py) — one row per day, not per item
+data/trends_reconciled_monthly.csv      historical Trends z-scored indices/composites, monthly, 2004+ (from features/trends_reconcile.py)
+data/news_reconciled_daily.csv          GDELT historical + live VADER news signals joined by date, kept as separate columns (from features/news_reconcile.py)
+data/market_prices_daily.csv            raw daily total-return closes for all 18 label-side tickers (gitignored — re-pullable)
+data/labels_confidence_weekly.csv       weekly risk-ladder spread (confidence axis)
+data/labels_control_weekly.csv          weekly vol-normalized sector dispersion (control axis)
+data/regime_labels_weekly.csv           FINAL GROUND TRUTH — one regime label per week (from labels/build_regime_labels.py)
+data/feature_matrix.csv                 final model-ready matrix: one row/calendar day, Spotify daily aggregate + all mood signals forward-filled (capped, with *_stale_days columns) + derived lag/delta/rolling/spike-flag features (from features/build_feature_matrix.py)
+model/artifacts/                        trained regime model — scaler.joblib, kmeans.joblib, classifier.json, regime_profiles.csv (each regime's mean signal values, for naming them), feature_columns.json (from model/regime_train.py)
 ```
 
 ## Project structure
@@ -110,8 +171,28 @@ sources/
   sentiment_proxies_source.py   7 behavioral/economic mood indices + composites
   trends_backfill.py        historical Google Trends backfill to 2004 (raw, expanding-window), reuses baskets from sentiment_proxies_source.py
   news_backfill.py          historical GDELT daily news tone/volume, best-effort back to 2015
+  spotify_backfill.py       ingests a third-party historical Spotify Top-50 CSV into this project's schema (resumable, checkpointed)
   sentiment.py               shared VADER sentiment scorer
-data/                        all CSV output (gitignored)
+  market_source.py           LABEL-side daily prices (risk ladder, 11 SPDR sectors, ^SKEW) via yfinance
+labels/                      REGIME GROUND TRUTH — realized asset prices ONLY, never joined into the feature matrix
+  weekly_prices.py           shared daily->weekly conversion + week convention (used by both axes so they can't drift)
+  confidence_axis.py         risk-ladder spread (GLD/IEF/HYG/USMV/SPHB/BTC-USD, fixed ordinal weights)
+  control_axis.py            volatility-normalized cross-sectional dispersion across the 11 SPDR sectors
+  build_regime_labels.py     applies THE forward shift + ex-post thresholds -> the final regime label
+features/
+  daily_aggregates.py        collapses each per-item daily source into one row/day (mean sentiment, counts, engagement sums)
+  spotify_merge.py           combines top50_historical_ingested.csv + live top50_YYYY-MM-DD.csv into one continuous series
+  trends_reconcile.py        historical Trends raw data -> monthly z-scored indices/composites, reusing sentiment_proxies_source.py's formulas
+  news_reconcile.py          joins GDELT historical + live VADER news signals by date (kept as separate columns, not blended)
+  build_feature_matrix.py    final step — aggregates Spotify to 1 row/day, forward-fills every mood signal to daily (capped, never interpolated), adds lag/delta/rolling/spike-flag features, assembles the model-ready matrix
+model/
+  regime_features.py         shared weekly mood-signal feature selection/loading (used by both training and inference, so they can't silently drift onto different columns)
+  regime_train.py            KMeans regime discovery (mood signals only, chart-independent) + an XGBoost classifier trained to reproduce those labels fast on new data
+  regime_predict.py          scores the current (or any past) week into a trained regime using the saved classifier
+  artifacts/                 saved model files (not committed — see .gitignore)
+data/                        all CSV output (tracked in git — see .github/workflows/daily-collection.yml)
+.github/workflows/
+  daily-collection.yml       runs build_dataset.py daily via GitHub Actions, commits new data/ files back to the repo
 ```
 
 ## Known caveats
@@ -124,9 +205,43 @@ Each module's docstring documents its own caveats in detail (unofficial/scraped 
 - Free-tier API plans (APITube, marketaux) have real rate/quota limits that can zero out a day's data — each module logs *why* a row is missing rather than failing silently.
 - `trends_backfill.py` returns RAW (not z-scored) interest values across multiple overlapping expanding windows, on purpose — see its docstring for why (normalization-leakage avoidance) and for what's deliberately left to a later feature-engineering step (window selection per as-of date, z-scoring, resampling to a common cadence).
 - `news_backfill.py`'s historical range relies on undocumented GDELT DOC API behavior (officially only ~3 months is guaranteed) and hit a severe, longer-than-documented rate limit in testing (429s persisting 10+ minutes regardless of request spacing) — see its docstring. A run that comes back mostly/entirely empty likely means the rate limit is still active, not a bug; re-run later. A fully reliable path to deep GDELT history exists via the `gdelt-bq` BigQuery public dataset, not implemented here (requires a GCP project).
+- `spotify_backfill.py`: a single Genius/Last.fm/Spotify network call can hang indefinitely in a way the underlying library's own `timeout=` doesn't catch (confirmed live — an established TCP connection that just never receives a response). Each track's estimation runs with a hard wall-clock deadline (`PER_TRACK_TIMEOUT_SECONDS`) in a daemon thread specifically because `concurrent.futures.ThreadPoolExecutor` doesn't work for this — its worker threads are non-daemon and get joined at interpreter exit, so a stuck call still blocks the script from ever finishing even after you've "given up" on it. See the module's docstring.
+- There is a real, permanent ~20-month gap in Spotify data (Nov 2024 - Jul 2026) that no source covers — `features/spotify_merge.py` does not interpolate across it.
+- Google's Genius.com blocks lyrics requests from cloud/CI IP ranges (Cloudflare bot-protection) — confirmed on GitHub Actions runners. `feature_estimation.py` falls back to a genre-based prior for valence in that case rather than leaving it null; see `spotify_source.py`'s and `feature_estimation.py`'s docstrings.
+- `spotify_backfill.py`'s Spotify search step hit real, severe rate limiting live (a `Retry-After` of over 15 hours at one point) — fixed to cap how long it will ever sleep for, and to give search its own timeout budget separate from the (slower, flakier) lyrics/genre lookups. `track_id`/`album_name` ended up populated for 71% of the 977 historical tracks after two retry passes; the rest are blank (these were always documented as best-effort bonus columns, not core data). Also fixed: token-freshness tracking now uses wall-clock `time.time()`, not `time.monotonic()` — confirmed live, twice, that monotonic time did not reliably track real elapsed time on this machine across long-running background jobs.
+- Google Trends degrades further than previously known: beyond ~5 years it's monthly (already documented), but confirmed live that a ~22-year window comes back at roughly YEARLY granularity (23 points for 2004-2026). `features/trends_reconcile.py`'s 2024-2026 output rows are consequently sparse — inconsequential in practice, since that period is already covered at full weekly quality by the live `sentiment_proxies_weekly.csv`.
+- **Previously-known bug, now resolved on its own**: `speculation_index`, `fear_greed_ratio`, and `asset_spectrum_zscore` were 100% null across every week of `sentiment_proxies_weekly.csv` as of the step-5 writeup, pointing at the `speculation`/`leverage` Google Trends keyword baskets consistently failing to fetch. Since that file is rewritten in full on every run (not appended), a later successful run backfilled all 262 historical weeks at once — confirmed live (2026-08-03) these columns are now 98.9% populated, matching `safety_index`. Root cause (why it failed for a stretch, then stopped) was never identified; worth a second look if it recurs.
+- **The feature/label boundary is the project's core invariant.** Nothing under `labels/` or `sources/market_source.py` may be joined into `data/feature_matrix.csv` or added to `model/regime_features.py`'s column lists. The whole claim being tested is that *alternative* data predicts *price* regimes; a single price-derived feature column would make the model partly predict price from price. This is a directory boundary rather than a convention because it blurred once already during design.
+- **Cboe's equity put/call ratio is not obtainable for free past 2019**, which changed the control axis's design. Confirmed live 2026-08-11: Yahoo's `PCCE` ticker is the *Polen Capital China Growth ETF* — it returns real, plausible-looking daily data that would have silently contaminated the label; `^PCCE`/`^CPCE`/`^PCALL`/`^PCEALL`/`^PCEQ` all return nothing; Cboe's own free CSVs stop at 2019-10-04; and `^COR3M`/`^COR1M` return no data on Yahoo at all (despite secondary sources saying otherwise), while `^DSPX` only starts 2024-05-22 there.
+- **`^SKEW` was designed into the control axis, then removed on evidence.** The axis originally paired sector dispersion with `^SKEW` and only assigned a directional regime when both agreed. Measured 2026-08-12, that premise is false: they agree on only 46-51% of weeks (at or below chance) and correlate -0.09 to -0.19. The agreement gate would have been filtering on a coin flip while cutting usable weeks per regime from ~27 to ~13. `^SKEW` is still collected and written to `labels_control_weekly.csv` as a diagnostic, but contributes nothing to the score.
+- **The confidence axis scales each ladder rung by a fixed divisor, and this is load-bearing.** A rung's influence on the weighted sum is `weight x that rung's volatility`; unscaled, effective influence would run roughly BTC 22 / GLD 5 / SPHB 4.5 / IEF 1.2, and `confidence_score` would collapse into "did bitcoin go up." The divisors are long-run weekly return standard deviations measured once and hard-coded — deliberately *not* re-estimated on a rolling window, so gold isn't quietly down-weighted during exactly the flight-to-safety events the label needs to catch.
+- **Control-axis z-scoring is rolling (5y), not expanding — expanding was tried and is unusable.** These series carry a strong secular trend (mean `^SKEW` rose ~119 in 2007 to ~149 in 2024), so an expanding z-score largely encodes *how late in history a week falls*: the expanding `z_skew_inverted` came out negative in 21 of 22 years. A rolling window compares each week to its own era, which is also the better semantics for a regime.
+- **Regime thresholds are ex-post (full-sample quantiles) on purpose** — the one deliberate exception to this project's no-lookahead discipline, and confined to `labels/build_regime_labels.py`. Regimes are a descriptive taxonomy defined over the study period; the model is trained once on history and then applied forward. No *feature* ever sees future data, and the control axis's z-scoring stays strictly point-in-time. Stated plainly so it can be checked: a boundary at the 40th percentile of full history could not have been known in real time.
+- **`complacent_herding` is thin where it matters** — 13 weeks (7.6%) in the 2023-05+ window where alternative-data features actually exist, versus 14.2% across full history. It is also the hardest quadrant to separate, since it and `confident_differentiated` are both positive-confidence and differ only on the control axis. Decide deliberately between class weighting, merging it into baseline, or collapsing to 3 classes before reading anything into its recall.
+- **Regime model's cluster separation is modest, not sharp**: `model/regime_train.py`'s KMeans silhouette scores across K=3..6 all land in the 0.17-0.19 range (0=overlapping clusters, 1=perfectly separated) — with ~168 weeks of history and mood-only features, the discovered regimes are real but not crisply distinct. The XGBoost classifier's near-perfect holdout accuracy reflects how well it reproduces KMeans's own labels, not how well-separated the underlying regimes are — read `model/artifacts/regime_profiles.csv` before trusting a specific regime's meaning, and expect this to sharpen as more weeks of history accumulate.
+- `data/features/social_daily.csv` isn't produced yet — `social_top_2026-07-31.csv` exists but has a header only (0 rows), so Reddit collection is running but returning nothing yet.
+- Several live daily-collection sources (`finance_news`, `trends` per-item, `youtube`, `vader`-scored news, `social`) only have a handful of days of history so far since scheduled collection just started — their columns in `feature_matrix.csv` are correspondingly >99% NaN today and will fill in as the daily pipeline keeps running.
 
 ## Roadmap
 
-- Schedule `build_dataset.py` to run unattended (cron or a scheduled GitHub Action) so history accumulates daily without manual runs
-- Feature-engineering step: turn `trends_historical_raw.csv` + `news_historical_daily.csv` + the daily/weekly snapshots into a leakage-free, walk-forward-ready feature matrix (window selection per as-of date, one-sided rolling z-scores, consistent cadence)
-- Correlation analysis joining the daily/weekly snapshots above once enough history has accumulated
+Feature-engineering step (turning raw collection into a model-ready matrix):
+- [x] Step 1: collapse per-item daily snapshots into one summary row/day (`features/daily_aggregates.py`)
+- [x] Step 2: reconcile `trends_historical_raw.csv` into monthly z-scored indices/composites, 2004+ (`features/trends_reconcile.py`) — window-selection picks the tightest-fitting expanding window per date; reuses `sentiment_proxies_source.py`'s index/composite formulas directly rather than duplicating them
+- [x] Step 3: join GDELT historical + live VADER news signals by date (`features/news_reconcile.py`) — kept as separate columns, not blended (different instruments: broad-monitoring tone score vs. top-50-headline lexicon score)
+- [x] Step 4: merge historical + live Spotify eras into one series (`features/spotify_merge.py`)
+- [x] Step 5: derived features (lags, deltas, rolling means, spike flags), cadence alignment, and final wide-matrix assembly (`features/build_feature_matrix.py`) — aggregates Spotify to one row/day (the target side), forward-fills every mood signal to daily with a per-source staleness cap (never interpolated — see the module's docstring for why), and adds lag/delta/rolling-mean/spike-flag features for a curated set of key columns
+
+`misery_index`/FRED macroeconomic data was considered for the original feature set and explicitly excluded from scope.
+
+Label construction (the supervised ground truth):
+- [x] Step 1: pull raw label-side prices (`sources/market_source.py`) — 18 tickers, total return, all verified present with 172 weeks of coverage over the alternative-data window
+- [x] Step 2: build the two axes and the final label (`labels/`) — validated: the forward shift is exactly 7 days on every row, the COVID crash weeks label `panic_crisis`, regime means line up with their definitions, and vol-normalization leaves the axes genuinely orthogonal (corr = +0.017)
+- [ ] Step 3: decide the class structure before modeling — see the `complacent_herding` caveat above
+
+Modeling:
+- [ ] **Migrate `model/` to the supervised design.** It currently implements the earlier unsupervised approach (KMeans over mood signals, XGBoost trained to reproduce its own cluster labels) and does not yet use `data/regime_labels_weekly.csv` at all. The rewrite drops KMeans/silhouette entirely and trains directly against the realized-price labels; `model/regime_features.py`'s exclusion of the Spotify chart columns should also be revisited, since the circularity that motivated it no longer exists — with an asset-price label, `energy_mean`/`valence_mean`/`chart_turnover` become legitimate features, and the project's original thesis finally gets tested as a prediction rather than a correlation.
+- [x] Regime detection v1 (SUPERSEDED — see above): KMeans clusters weekly mood signals (chart-independent) into K regimes; an XGBoost classifier is trained to reproduce those labels for fast inference on new weeks (`model/regime_train.py`, `model/regime_predict.py`). See Known Caveats — cluster separation is modest at current history length, and the discovered regimes still need human-assigned names/meanings via `model/artifacts/regime_profiles.csv`.
+- [ ] Name/interpret the discovered regimes and correlate them against the Spotify chart-mood aggregate (`energy_mean`/`valence_mean`/`chart_turnover` in `feature_matrix.csv`) — the actual "does consumer confidence line up with what people stream" question this project set out to test, not yet done.
+
+Also:
+- Correlation analysis joining everything above once enough history has accumulated
