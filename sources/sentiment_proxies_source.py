@@ -532,10 +532,79 @@ def fetch_all_sentiment_proxies(geo: str = "US") -> pd.DataFrame:
 
 
 def save_to_csv(df: pd.DataFrame, output_dir: str = "data") -> Path:
+    """
+    Writes the weekly series, MERGING with whatever is already on disk
+    rather than blindly overwriting it.
+
+    WHY THIS MERGES (this file used to be overwritten outright, and it
+    cost real data): every run re-fetches all 15 Google Trends baskets,
+    and any basket that fails is simply ABSENT from that run's frame.
+    Because the file was rewritten in full, a partly-failed run silently
+    replaced good history with a narrower file, and a fully-failed run
+    replaced it with an EMPTY one. Observed directly in git history over
+    11 consecutive daily runs (2026-08-02..08-12), where the column
+    count swung 20, 1, 15, 8, 6, 21, 23, 15, 23, 1 — three of those runs
+    wiped the file to 0 rows and a single 'index' column, taking all 262
+    weeks of history with them, and downstream
+    features/build_feature_matrix.py then died on the missing
+    'week_ending' column.
+
+    Merge semantics, chosen to keep the ORIGINAL benefit of rewriting in
+    full (a later successful run repairs earlier gaps — see the
+    README's note on speculation_index/fear_greed_ratio self-healing)
+    while removing the ability to destroy history:
+      - union of columns and of weeks, so a basket missing from THIS
+        run keeps its previously-fetched values;
+      - a fresh non-null value always wins over a stored one, so
+        corrections and backfills still propagate;
+      - a stored value is only ever replaced by a real number, never by
+        NaN.
+    """
     Path(output_dir).mkdir(parents=True, exist_ok=True)
     out_path = Path(output_dir) / "sentiment_proxies_weekly.csv"
 
-    out_df = df.reset_index()
+    fresh = df.copy()
+    fresh.index = pd.to_datetime(fresh.index)
+
+    if out_path.exists():
+        try:
+            stored = pd.read_csv(out_path)
+            if "week_ending" in stored.columns:
+                stored["week_ending"] = pd.to_datetime(stored["week_ending"])
+                stored = stored.set_index("week_ending")
+                # combine_first: fresh wins where it has a real value,
+                # stored fills every remaining hole.
+                merged = fresh.combine_first(stored)
+                gained = set(stored.columns) - set(fresh.columns)
+                if gained:
+                    log.warning(
+                        "%d column(s) missing from this run were preserved from "
+                        "the existing file (basket fetch likely failed): %s",
+                        len(gained), sorted(gained),
+                    )
+                fresh = merged
+            else:
+                log.warning(
+                    "Existing %s has no 'week_ending' column (a previous run "
+                    "wrote an empty frame) — it is being replaced, not merged.",
+                    out_path,
+                )
+        except Exception as exc:
+            log.warning(
+                "Could not merge with existing %s (%s: %s) — writing this "
+                "run's data only.", out_path, type(exc).__name__, exc,
+            )
+
+    if fresh.empty or fresh.dropna(how="all").empty:
+        log.error(
+            "Refusing to write %s: this run produced no usable data and "
+            "writing it would destroy any existing history. Leaving the "
+            "file untouched.", out_path,
+        )
+        return out_path
+
+    fresh = fresh.sort_index()
+    out_df = fresh.reset_index().rename(columns={"index": "week_ending"})
     if "week_ending" in out_df.columns:
         out_df["week_ending"] = pd.to_datetime(out_df["week_ending"]).dt.date.astype(
             str

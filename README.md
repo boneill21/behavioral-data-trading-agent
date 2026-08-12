@@ -28,7 +28,6 @@ Each data source is independent and answers a different question. Nothing is joi
 | `sources/news_source.py` | What's in the news, generally (APITube top headlines) | Daily snapshot |
 | `sources/finance_news_source.py` | What's moving financial markets (marketaux) | Daily snapshot |
 | `sources/youtube_source.py` | What's popular in video (YouTube's own most-popular chart) | Daily snapshot |
-| `sources/social_source.py` | What's trending on Reddit (r/all top posts; Twitter/X excluded — no viable free API tier since 2023) | Daily snapshot |
 | `sources/market_source.py` | **Label side, not a feature.** Daily total-return prices for the 6 risk-ladder rungs, 11 SPDR sectors, and `^SKEW` — the raw material for the regime ground truth | Manual/occasional |
 | `sources/sentiment_proxies_source.py` | 7 behavioral/economic mood indices (Fear-Greed spectrum, fat/sugar cravings, escapism, dating-app isolation, divorce/birth-rate confidence, wedding confidence, fitness spending) derived from fixed Google Trends keyword baskets, plus 4 cross-feature composites | Weekly time series (~5 years back) |
 
@@ -55,8 +54,6 @@ LASTFM_API_KEY=...             # optional — enables genre-tag-based feature es
 APITUBE_API_KEY=...            # required for news_source.py — https://apitube.io
 MARKETAUX_API_KEY=...          # required for finance_news_source.py — https://www.marketaux.com
 YOUTUBE_API_KEY=...            # required for youtube_source.py — https://console.cloud.google.com/apis/credentials
-REDDIT_CLIENT_ID=...           # required for social_source.py — https://www.reddit.com/prefs/apps
-REDDIT_CLIENT_SECRET=...       # required for social_source.py
 ```
 
 `trends_source.py` and `sentiment_proxies_source.py` need no API key.
@@ -76,7 +73,6 @@ python -m sources.trends_source
 python -m sources.news_source
 python -m sources.finance_news_source
 python -m sources.youtube_source
-python -m sources.social_source
 python -m sources.sentiment_proxies_source
 python -m sources.spotify_source
 ```
@@ -138,7 +134,6 @@ data/trends_top_YYYY-MM-DD.csv          daily top Google search terms
 data/news_top_YYYY-MM-DD.csv            daily top news headlines
 data/finance_news_top_YYYY-MM-DD.csv    daily top financial news
 data/youtube_top_YYYY-MM-DD.csv         daily top YouTube videos
-data/social_top_YYYY-MM-DD.csv          daily top Reddit posts
 data/sentiment_proxies_weekly.csv       ongoing weekly time series (rewritten each run, not dated)
 data/trends_historical_raw.csv          Google Trends backfill to 2004, raw (not z-scored), rewritten each run
 data/news_historical_daily.csv          GDELT daily news tone/volume, best-effort back to 2015, rewritten each run
@@ -167,7 +162,6 @@ sources/
   news_source.py            APITube top headlines
   finance_news_source.py    marketaux top financial news
   youtube_source.py         YouTube most-popular chart
-  social_source.py          Reddit r/all top posts (Twitter/X excluded)
   sentiment_proxies_source.py   7 behavioral/economic mood indices + composites
   trends_backfill.py        historical Google Trends backfill to 2004 (raw, expanding-window), reuses baskets from sentiment_proxies_source.py
   news_backfill.py          historical GDELT daily news tone/volume, best-effort back to 2015
@@ -210,7 +204,7 @@ Each module's docstring documents its own caveats in detail (unofficial/scraped 
 - Google's Genius.com blocks lyrics requests from cloud/CI IP ranges (Cloudflare bot-protection) — confirmed on GitHub Actions runners. `feature_estimation.py` falls back to a genre-based prior for valence in that case rather than leaving it null; see `spotify_source.py`'s and `feature_estimation.py`'s docstrings.
 - `spotify_backfill.py`'s Spotify search step hit real, severe rate limiting live (a `Retry-After` of over 15 hours at one point) — fixed to cap how long it will ever sleep for, and to give search its own timeout budget separate from the (slower, flakier) lyrics/genre lookups. `track_id`/`album_name` ended up populated for 71% of the 977 historical tracks after two retry passes; the rest are blank (these were always documented as best-effort bonus columns, not core data). Also fixed: token-freshness tracking now uses wall-clock `time.time()`, not `time.monotonic()` — confirmed live, twice, that monotonic time did not reliably track real elapsed time on this machine across long-running background jobs.
 - Google Trends degrades further than previously known: beyond ~5 years it's monthly (already documented), but confirmed live that a ~22-year window comes back at roughly YEARLY granularity (23 points for 2004-2026). `features/trends_reconcile.py`'s 2024-2026 output rows are consequently sparse — inconsequential in practice, since that period is already covered at full weekly quality by the live `sentiment_proxies_weekly.csv`.
-- **Previously-known bug, now resolved on its own**: `speculation_index`, `fear_greed_ratio`, and `asset_spectrum_zscore` were 100% null across every week of `sentiment_proxies_weekly.csv` as of the step-5 writeup, pointing at the `speculation`/`leverage` Google Trends keyword baskets consistently failing to fetch. Since that file is rewritten in full on every run (not appended), a later successful run backfilled all 262 historical weeks at once — confirmed live (2026-08-03) these columns are now 98.9% populated, matching `safety_index`. Root cause (why it failed for a stretch, then stopped) was never identified; worth a second look if it recurs.
+- **`sentiment_proxies_weekly.csv` used to be destroyed by its own failure mode — fixed 2026-08-12.** Every run re-fetches all 15 Google Trends baskets and the file was rewritten in full, so any basket that failed simply vanished from the file, and a run where *everything* failed replaced 262 weeks of history with an empty frame. Git history over 11 consecutive daily runs (2026-08-02..08-12) shows the column count swinging 20, 1, 15, 8, 6, 21, 23, 15, 23, 1 — three runs wiped the file entirely, and `features/build_feature_matrix.py` then died with `KeyError: 'week_ending'`. This also explains the earlier observation that `speculation_index`/`fear_greed_ratio`/`asset_spectrum_zscore` were "100% null, then self-healed": that was the same instability, seen from the lucky side. `save_to_csv()` now merges with what's on disk (union of weeks and columns; a fresh real value always wins, a stored value is never replaced by NaN) and refuses to write a run that produced nothing — so a later good run still repairs earlier gaps, but no run can erase history. **This fix only protects the daily GitHub Action once it is pushed.**
 - **The feature/label boundary is the project's core invariant.** Nothing under `labels/` or `sources/market_source.py` may be joined into `data/feature_matrix.csv` or added to `model/regime_features.py`'s column lists. The whole claim being tested is that *alternative* data predicts *price* regimes; a single price-derived feature column would make the model partly predict price from price. This is a directory boundary rather than a convention because it blurred once already during design.
 - **Cboe's equity put/call ratio is not obtainable for free past 2019**, which changed the control axis's design. Confirmed live 2026-08-11: Yahoo's `PCCE` ticker is the *Polen Capital China Growth ETF* — it returns real, plausible-looking daily data that would have silently contaminated the label; `^PCCE`/`^CPCE`/`^PCALL`/`^PCEALL`/`^PCEQ` all return nothing; Cboe's own free CSVs stop at 2019-10-04; and `^COR3M`/`^COR1M` return no data on Yahoo at all (despite secondary sources saying otherwise), while `^DSPX` only starts 2024-05-22 there.
 - **`^SKEW` was designed into the control axis, then removed on evidence.** The axis originally paired sector dispersion with `^SKEW` and only assigned a directional regime when both agreed. Measured 2026-08-12, that premise is false: they agree on only 46-51% of weeks (at or below chance) and correlate -0.09 to -0.19. The agreement gate would have been filtering on a coin flip while cutting usable weeks per regime from ~27 to ~13. `^SKEW` is still collected and written to `labels_control_weekly.csv` as a diagnostic, but contributes nothing to the score.
@@ -219,8 +213,8 @@ Each module's docstring documents its own caveats in detail (unofficial/scraped 
 - **Regime thresholds are ex-post (full-sample quantiles) on purpose** — the one deliberate exception to this project's no-lookahead discipline, and confined to `labels/build_regime_labels.py`. Regimes are a descriptive taxonomy defined over the study period; the model is trained once on history and then applied forward. No *feature* ever sees future data, and the control axis's z-scoring stays strictly point-in-time. Stated plainly so it can be checked: a boundary at the 40th percentile of full history could not have been known in real time.
 - **`complacent_herding` is thin where it matters** — 13 weeks (7.6%) in the 2023-05+ window where alternative-data features actually exist, versus 14.2% across full history. It is also the hardest quadrant to separate, since it and `confident_differentiated` are both positive-confidence and differ only on the control axis. Decide deliberately between class weighting, merging it into baseline, or collapsing to 3 classes before reading anything into its recall.
 - **Regime model's cluster separation is modest, not sharp**: `model/regime_train.py`'s KMeans silhouette scores across K=3..6 all land in the 0.17-0.19 range (0=overlapping clusters, 1=perfectly separated) — with ~168 weeks of history and mood-only features, the discovered regimes are real but not crisply distinct. The XGBoost classifier's near-perfect holdout accuracy reflects how well it reproduces KMeans's own labels, not how well-separated the underlying regimes are — read `model/artifacts/regime_profiles.csv` before trusting a specific regime's meaning, and expect this to sharpen as more weeks of history accumulate.
-- `data/features/social_daily.csv` isn't produced yet — `social_top_2026-07-31.csv` exists but has a header only (0 rows), so Reddit collection is running but returning nothing yet.
-- Several live daily-collection sources (`finance_news`, `trends` per-item, `youtube`, `vader`-scored news, `social`) only have a handful of days of history so far since scheduled collection just started — their columns in `feature_matrix.csv` are correspondingly >99% NaN today and will fill in as the daily pipeline keeps running.
+- **Reddit was removed from the project (2026-08-12).** `social_source.py` ran for 13 consecutive days and produced 13 header-only files — 0 rows, every day — so it contributed nothing but a permanently-null column. The source module, its data, and its wiring are gone. Note that `social_engagement_index`/`social_withdrawal_ratio` in `sentiment_proxies_source.py` are NOT Reddit despite the shared name prefix — they are Google Trends dating-isolation baskets and were deliberately kept. They are, separately, 100% null in `sentiment_proxies_weekly.csv`, which points at their underlying `social` keyword basket failing to fetch — the same failure mode as the previously-resolved `speculation`/`leverage` baskets, and worth a look.
+- Several live daily-collection sources (`finance_news`, `trends` per-item, `youtube`, `vader`-scored news) only have a handful of days of history so far since scheduled collection just started — their columns in `feature_matrix.csv` are correspondingly >99% NaN today and will fill in as the daily pipeline keeps running.
 
 ## Roadmap
 

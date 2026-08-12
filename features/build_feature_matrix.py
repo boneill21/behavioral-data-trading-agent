@@ -34,7 +34,7 @@ READ THIS FIRST:
         (covers a normal monthly-cadence gap in the pre-2021
         historical portion; a real multi-month gap still shows NaN)
       * per-item daily aggregates (finance_news/trends-topics/
-        youtube/social, and the VADER half of news): 5 days
+        youtube, and the VADER half of news): 5 days
         (these are meant to be genuinely daily; a longer gap means a
         real collection outage, not routine day-to-day noise)
   - GDELT (`gdelt_avg_tone`/`gdelt_volume_pct`, from
@@ -63,11 +63,11 @@ READ THIS FIRST:
     news_reconciled_daily.csv's vader_* columns (see
     news_reconcile.py). Loading both would double-count the same
     underlying rows under different names.
-  - COLUMN PREFIXING: finance_news/trends-topics/youtube/social daily
+  - COLUMN PREFIXING: finance_news/trends-topics/youtube daily
     aggregates all reuse generic column names (e.g.
     'sentiment_compound_mean' appears in all four). Each group is
     prefixed with its source name (finance_/trend_topic_/youtube_/
-    social_) before merging so nothing silently collides.
+    before merging so nothing silently collides.
   - DERIVED FEATURES (lag_1/7/30, delta_1/7, rolling_mean_7/30, and a
     rolling-z-score spike_flag) are generated for a curated set of
     "key" columns — the target aggregates plus the headline mood
@@ -130,7 +130,6 @@ DAILY_ITEM_SOURCES = [
     ("finance_news", "finance_"),
     ("trends", "trend_topic_"),
     ("youtube", "youtube_"),
-    ("social", "social_"),
 ]
 
 MOOD_PROXY_MAX_GAP_DAYS = 40

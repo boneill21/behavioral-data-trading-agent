@@ -12,7 +12,6 @@ name: Daily data collection
 #   GENIUS_ACCESS_TOKEN, LASTFM_API_KEY        (optional — NLP feature estimation)
 #   APITUBE_API_KEY, MARKETAUX_API_KEY         (optional — news/finance_news)
 #   YOUTUBE_API_KEY                            (optional — youtube)
-#   REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET     (optional — social; not yet set)
 # Any missing optional secret just means that source logs "not set" and
 # is skipped for the day — build_dataset.py already handles this per
 # source, nothing special needed here.
@@ -55,8 +54,6 @@ jobs:
           APITUBE_API_KEY: ${{ secrets.APITUBE_API_KEY }}
           MARKETAUX_API_KEY: ${{ secrets.MARKETAUX_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
-          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
         run: python build_dataset.py
 
       - name: Commit and push new data

@@ -149,26 +149,11 @@ def aggregate_youtube() -> pd.DataFrame:
     return _finalize(grouped)
 
 
-def aggregate_social() -> pd.DataFrame:
-    df = _load_dated_csvs("social_top_*.csv", r"social_top_(\d{4}-\d{2}-\d{2})\.csv$")
-    if df.empty:
-        return df
-    grouped = df.groupby("snapshot_date").agg(
-        post_count=("post_id", "count"),
-        sentiment_compound_mean=("sentiment_compound", "mean"),
-        score_mean=("score", "mean"),
-        upvote_ratio_mean=("upvote_ratio", "mean"),
-        num_comments_sum=("num_comments", "sum"),
-    ).reset_index()
-    return _finalize(grouped)
-
-
 AGGREGATORS = {
     "news": aggregate_news,
     "finance_news": aggregate_finance_news,
     "trends": aggregate_trends,
     "youtube": aggregate_youtube,
-    "social": aggregate_social,
 }
 
 

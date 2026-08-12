@@ -6,7 +6,7 @@ This package exists to make one invariant structural rather than
 remembered:
 
     features/  ->  ONLY alternative data (mood proxies, Spotify chart
-                   mood, Trends, news/VADER sentiment, YouTube, Reddit).
+                   mood, Trends, news/VADER sentiment, YouTube).
                    Observable AT prediction time. Feeds
                    data/feature_matrix.csv.
 

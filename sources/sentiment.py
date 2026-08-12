@@ -9,7 +9,7 @@ There's no API key, no network call, and no rate limit for this module
 specifically — it's just a function call. (This is actually convenient:
 unlike every other source module here, it can never 403/429/timeout.)
 
-Used by source modules that return raw, unscored text — Reddit/Twitter
+Used by source modules that return raw, unscored text — news/video
 posts, for example — where no sentiment is already computed server-side.
 news_source.py and finance_news_source.py do NOT use this: both
 APITube and marketaux already return a per-article sentiment score
@@ -84,7 +84,7 @@ def score_text(text: str | None) -> dict:
 def average_compound(scored_texts: list[dict]) -> float | None:
     """
     Averages `sentiment_compound` across a list of score_text() outputs
-    (e.g. one per Reddit post about a track), ignoring entries that
+    (e.g. one per headline about a track), ignoring entries that
     couldn't be scored. Returns None if none of them could be scored —
     never a guessed 0.0.
     """
