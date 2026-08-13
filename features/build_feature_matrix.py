@@ -120,7 +120,16 @@ TRENDS_MONTHLY_PATH = DATA_DIR / "trends_reconciled_monthly.csv"
 TRENDS_WEEKLY_PATH = DATA_DIR / "sentiment_proxies_weekly.csv"
 NEWS_RECONCILED_PATH = DATA_DIR / "news_reconciled_daily.csv"
 
-GDELT_COLUMNS = ["gdelt_avg_tone", "gdelt_volume_pct"]
+GDELT_COLUMNS = [
+    "gdelt_avg_tone",
+    "gdelt_volume_pct",
+    # From BigQuery (sources/gdelt_bq_backfill.py) — a separate,
+    # more complete tone series; see news_reconcile.py on why it is
+    # not blended into gdelt_avg_tone. Like the others here it is
+    # daily-native and so is never forward-filled.
+    "gdelt_bq_avg_tone",
+    "gdelt_bq_volume",
+]
 VADER_COLUMNS = [
     "vader_article_count",
     "vader_sentiment_compound_mean",

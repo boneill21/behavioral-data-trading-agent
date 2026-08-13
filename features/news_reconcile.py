@@ -138,7 +138,23 @@ def reconcile() -> pd.DataFrame:
         gdelt = pd.read_csv(GDELT_PATH)
         gdelt_wide = gdelt.pivot_table(index="date", columns="metric", values="value")
         gdelt_wide = gdelt_wide.rename(
-            columns={"avg_tone": "gdelt_avg_tone", "volume_pct": "gdelt_volume_pct"}
+            columns={
+                "avg_tone": "gdelt_avg_tone",
+                "volume_pct": "gdelt_volume_pct",
+                # From sources/gdelt_bq_backfill.py. Deliberately NOT
+                # merged into gdelt_avg_tone: the DOC API series is tone
+                # for a `sourcecountry:US` query, while the BigQuery
+                # series is tone across everything GDELT monitored that
+                # day (GKG has no source-country column). Same corpus,
+                # different slice — so they stay separate columns and a
+                # model decides how to weight them, exactly as this
+                # module already does for GDELT vs. VADER. The BigQuery
+                # series is the more complete one: uniform 2015-02 to
+                # present, with none of the DOC API version's holes
+                # (gdelt_avg_tone is entirely missing 2023 and 2024).
+                "avg_tone_bq": "gdelt_bq_avg_tone",
+                "volume_bq": "gdelt_bq_volume",
+            }
         )
         frames.append(gdelt_wide)
         log.info("Loaded %d GDELT historical days from %s", len(gdelt_wide), GDELT_PATH)

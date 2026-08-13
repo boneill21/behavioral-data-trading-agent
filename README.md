@@ -83,7 +83,9 @@ Run the historical backfills (one-time/occasional, not part of `build_dataset.py
 
 ```bash
 python -m sources.trends_backfill    # Google Trends to 2004
-python -m sources.news_backfill      # GDELT daily news tone/volume, best-effort to 2015
+python -m sources.news_backfill      # GDELT daily news tone/volume via the DOC API (LEGACY — severely rate-limited, prefer BigQuery below)
+python -m sources.gdelt_bq_backfill --dry-run   # GDELT tone via BigQuery: estimate query cost first, no quota used
+python -m sources.gdelt_bq_backfill             # ...then run it (needs a GCP project — see the module docstring)
 python -m sources.spotify_backfill --input path/to/top50.csv --region US
     # Ingests a third-party historical Spotify Top-50 CSV (see the module's
     # docstring for the exact expected shape/source) into this project's
@@ -164,7 +166,8 @@ sources/
   youtube_source.py         YouTube most-popular chart
   sentiment_proxies_source.py   7 behavioral/economic mood indices + composites
   trends_backfill.py        historical Google Trends backfill to 2004 (raw, expanding-window), reuses baskets from sentiment_proxies_source.py
-  news_backfill.py          historical GDELT daily news tone/volume, best-effort back to 2015
+  news_backfill.py          historical GDELT daily news tone/volume via the DOC API (legacy — see caveats)
+  gdelt_bq_backfill.py      historical GDELT daily tone via the gdelt-bq BigQuery public dataset — no rate limits, uniform 2015+ coverage
   spotify_backfill.py       ingests a third-party historical Spotify Top-50 CSV into this project's schema (resumable, checkpointed)
   sentiment.py               shared VADER sentiment scorer
   market_source.py           LABEL-side daily prices (risk ladder, 11 SPDR sectors, ^SKEW) via yfinance
@@ -198,6 +201,8 @@ Each module's docstring documents its own caveats in detail (unofficial/scraped 
 - `sentiment_proxies_source.py` uses a rolling 5-year window rather than a fixed 2020 start, because Google Trends silently degrades to monthly granularity beyond ~5 years.
 - Free-tier API plans (APITube, marketaux) have real rate/quota limits that can zero out a day's data — each module logs *why* a row is missing rather than failing silently.
 - `trends_backfill.py` returns RAW (not z-scored) interest values across multiple overlapping expanding windows, on purpose — see its docstring for why (normalization-leakage avoidance) and for what's deliberately left to a later feature-engineering step (window selection per as-of date, z-scoring, resampling to a common cadence).
+- **The GDELT DOC API is effectively unusable for backfilling, and `sources/gdelt_bq_backfill.py` is the way around it.** Measured 2026-08-12: one year-chunk burned ~10 minutes over 4 retries and returned nothing, and an 8-minute run of the weekly VADER backfill completed zero weeks. The 429 body says *"Please limit requests to one every 5 seconds"* while this project already spaces at 30s, so it is not fixable by being politer; adding a browser User-Agent (worth testing, since that fixed Cboe's CDN) changes nothing either. GDELT's own advice for high-volume use is to query the bulk datasets instead. The BigQuery module does that: one SQL query replaces thousands of throttled requests, covers 2015-02 to present uniformly, and needs only a free BigQuery sandbox project (no credit card). It writes `avg_tone_bq`/`volume_bq` — deliberately separate names, because GKG has no source-country column so it aggregates all monitored articles rather than the DOC API's `sourcecountry:US` slice. Note it does **not** replace `news_vader_backfill.py`: GKG has no article titles, so VADER-on-titles cannot be reproduced from BigQuery.
+- BigQuery is a metered resource, so that module estimates before it spends: `--dry-run` reports bytes scanned without consuming quota, queries are chunked by year and estimated individually, and `--max-gb` (default 200) aborts a run that would scan more than expected. The free tier is 1TB/month. Cost control comes from the `_PARTITIONTIME` filter and selecting only the needed columns — without both, a single query can scan the entire multi-TB table.
 - `news_backfill.py`'s historical range relies on undocumented GDELT DOC API behavior (officially only ~3 months is guaranteed) and hit a severe, longer-than-documented rate limit in testing (429s persisting 10+ minutes regardless of request spacing) — see its docstring. A run that comes back mostly/entirely empty likely means the rate limit is still active, not a bug; re-run later. A fully reliable path to deep GDELT history exists via the `gdelt-bq` BigQuery public dataset, not implemented here (requires a GCP project).
 - `spotify_backfill.py`: a single Genius/Last.fm/Spotify network call can hang indefinitely in a way the underlying library's own `timeout=` doesn't catch (confirmed live — an established TCP connection that just never receives a response). Each track's estimation runs with a hard wall-clock deadline (`PER_TRACK_TIMEOUT_SECONDS`) in a daemon thread specifically because `concurrent.futures.ThreadPoolExecutor` doesn't work for this — its worker threads are non-daemon and get joined at interpreter exit, so a stuck call still blocks the script from ever finishing even after you've "given up" on it. See the module's docstring.
 - There is a real, permanent ~20-month gap in Spotify data (Nov 2024 - Jul 2026) that no source covers — `features/spotify_merge.py` does not interpolate across it.
