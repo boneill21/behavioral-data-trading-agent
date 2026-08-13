@@ -590,10 +590,21 @@ def save_to_csv(df: pd.DataFrame, output_dir: str = "data") -> Path:
                     out_path,
                 )
         except Exception as exc:
-            log.warning(
-                "Could not merge with existing %s (%s: %s) — writing this "
-                "run's data only.", out_path, type(exc).__name__, exc,
+            # REFUSE, don't fall back to overwriting. An earlier version
+            # of this handler wrote the current run's data alone when the
+            # merge raised, which is the exact data loss this whole
+            # function exists to prevent — and it duly destroyed 259
+            # weeks of live history the first time a caller passed a
+            # frame with duplicate columns. A failed merge means we do
+            # not know how to combine the two safely, which is never a
+            # reason to discard one of them.
+            log.error(
+                "Refusing to write %s: merging with the existing file failed "
+                "(%s: %s). The file is UNCHANGED. Fix the cause and re-run — "
+                "this run's data was not saved.",
+                out_path, type(exc).__name__, exc,
             )
+            return out_path
 
     if fresh.empty or fresh.dropna(how="all").empty:
         log.error(

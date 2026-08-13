@@ -333,22 +333,40 @@ def add_derived_features(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 
 def build_feature_matrix() -> pd.DataFrame:
     spotify_daily = aggregate_spotify_daily()
-    full_index = pd.date_range(spotify_daily.index.min(), spotify_daily.index.max(), freq="D")
+    trends_sparse = load_trends_spliced()
+    news_all = load_news_reconciled()
+
+    # THE MATRIX SPANS EVERY SOURCE, NOT JUST SPOTIFY.
+    # This used to be `date_range(spotify.min(), spotify.max())`, which
+    # silently made Spotify's first snapshot the start of all history —
+    # discarding years of mood-proxy and news coverage that already
+    # existed on disk, for a source that is not this project's thesis and
+    # covers under half the weeks the others do (it also has a permanent
+    # ~20-month hole). With the mood proxies stitched back to 2013 and
+    # GDELT tone available from 2015, that single line was costing more
+    # usable history than every backfill has added.
+    #
+    # Rows outside a given source's own coverage are simply NaN for that
+    # source's columns — which is already true everywhere else in this
+    # matrix and is what the model is expected to handle. Nothing is
+    # fabricated to fill the wider span.
+    starts = [f.index.min() for f in (spotify_daily, trends_sparse, news_all) if not f.empty]
+    ends = [f.index.max() for f in (spotify_daily, trends_sparse, news_all) if not f.empty]
+    full_index = pd.date_range(min(starts), max(ends), freq="D")
     log.info(
-        "Spotify daily aggregate: %d real days, full calendar span %s to %s (%d days)",
-        len(spotify_daily),
-        full_index.min().date(),
-        full_index.max().date(),
-        len(full_index),
+        "Matrix span %s to %s (%d days) — from spotify=%s, trends=%s, news=%s",
+        full_index.min().date(), full_index.max().date(), len(full_index),
+        spotify_daily.index.min().date() if not spotify_daily.empty else "-",
+        trends_sparse.index.min().date() if not trends_sparse.empty else "-",
+        news_all.index.min().date() if not news_all.empty else "-",
     )
     spotify_daily = spotify_daily.reindex(full_index)
 
-    trends_sparse = load_trends_spliced()
     trends_filled = _ffill_with_cap(
         trends_sparse, full_index, MOOD_PROXY_MAX_GAP_DAYS, "trends_stale_days"
     )
 
-    news = load_news_reconciled().reindex(full_index)
+    news = news_all.reindex(full_index)
     gdelt_part = news[[c for c in GDELT_COLUMNS if c in news.columns]]
     vader_sparse = news[[c for c in VADER_COLUMNS if c in news.columns]].dropna(how="all")
     vader_filled = _ffill_with_cap(
