@@ -56,6 +56,7 @@ log = logging.getLogger(__name__)
 
 DATA_DIR = Path("data")
 HISTORICAL_PATH = DATA_DIR / "top50_historical_ingested.csv"
+KAGGLE_PATH = DATA_DIR / "top50_kaggle_ingested.csv"
 LIVE_FILENAME_RE = re.compile(r"^top50_\d{4}-\d{2}-\d{2}\.csv$")
 
 
@@ -91,6 +92,19 @@ def merge_all() -> pd.DataFrame:
             "Loaded %d live daily files (%d total rows)", len(live_paths), live_row_count
         )
 
+    # LOADED LAST ON PURPOSE. De-duplication below keeps the FIRST
+    # occurrence of each (snapshot_date, region, rank), so appending the
+    # Kaggle rows after the historical and live ones makes them the
+    # lowest-priority source. That is what we want: those two carry
+    # NLP-estimated audio features (energy/valence/...) that the Kaggle
+    # rows do not, so on any overlapping day the richer row survives and
+    # the Kaggle row only fills days nothing else covers.
+    if KAGGLE_PATH.exists():
+        kaggle = pd.read_csv(KAGGLE_PATH)
+        kaggle["era"] = "kaggle_ingested"
+        frames.append(kaggle)
+        log.info("Loaded %d Kaggle-ingested rows from %s", len(kaggle), KAGGLE_PATH)
+
     if not frames:
         log.warning("Nothing to merge — no historical or live data found.")
         return pd.DataFrame()
@@ -100,10 +114,10 @@ def merge_all() -> pd.DataFrame:
     dupes = combined.duplicated(subset=["snapshot_date", "region", "rank"], keep=False)
     if dupes.any():
         log.warning(
-            "%d rows share a (snapshot_date, region, rank) key with another row "
-            "— keeping the first occurrence of each. This wasn't expected (the "
-            "historical and live date ranges shouldn't overlap) — worth "
-            "investigating.",
+            "%d rows share a (snapshot_date, region, rank) key — keeping the "
+            "first occurrence. Overlap is EXPECTED now that the Kaggle source "
+            "(2017-2026) spans the historical and live ranges; frames are "
+            "ordered so the richer source wins. A large count here is normal.",
             dupes.sum(),
         )
     combined = combined.drop_duplicates(
