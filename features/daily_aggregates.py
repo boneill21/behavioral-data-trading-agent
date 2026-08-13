@@ -3,7 +3,7 @@ Daily Aggregates: Collapse Per-Item Snapshots into One Row Per Day
 --------------------------------------------------------------------
 
 Feature-engineering step 1 (see build_dataset.py's docstring and the
-project README's roadmap): each of the 5 per-item daily sources below
+project README's roadmap): each of the 4 per-item daily sources below
 saves up to 50 rows for a single day, with the date encoded ONLY in
 the filename (none of these CSVs have a date column of their own).
 This module reads every dated file for a source, tags each row with
@@ -17,7 +17,7 @@ READ THIS FIRST:
     trends_historical_raw.csv, or news_historical_daily.csv — those
     are already time series (weekly or daily-native), not per-item
     snapshots, so there's nothing to aggregate; they're consumed as-is
-    by the final feature-matrix assembly step (not yet built).
+    by features/build_feature_matrix.py.
   - Spotify (top50_*.csv) is deliberately NOT included here — its
     daily aggregation only makes sense once the historical + live
     files are merged into one continuous series (see
@@ -27,7 +27,18 @@ READ THIS FIRST:
     (data/features/<source>_daily.csv) rather than joined into one
     wide table — consistent with this project's "don't join at
     collection time" design (see build_dataset.py's docstring);
-    joining happens at final feature-matrix assembly, a later step.
+    joining happens in features/build_feature_matrix.py.
+  - REDDIT WAS REMOVED (2026-08-12) and its aggregator with it. The
+    source ran for 13 consecutive days and produced 13 header-only
+    files, contributing nothing but a permanently-null column.
+  - THESE FOUR SOURCES ARE ALL VERY THIN, and structurally so: none of
+    them has a historical archive to backfill from (marketaux is
+    quota-capped, YouTube's chart is "right now" only, Google Trends'
+    RSS feed is live-only), so they accumulate exactly one week per
+    week of wall-clock time and cannot be accelerated. As of 2026-08
+    they cover ~2-4 weeks each against 170+ for the mood proxies. Any
+    model requiring complete rows across these will have almost no
+    usable history — check coverage before relying on them.
   - Filenames are matched via a fixed glob + regex per source (e.g.
     news_top_YYYY-MM-DD.csv) — if a day's file is missing (API
     outage, quota exhausted, etc.) that day is simply absent from the

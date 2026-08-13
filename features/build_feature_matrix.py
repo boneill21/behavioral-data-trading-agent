@@ -6,6 +6,21 @@ Feature-engineering step 5 (see README's roadmap) — the last step,
 joining everything from steps 1-4 into one model-ready, daily,
 date-indexed table.
 
+THIS FILE IS THE FEATURE SIDE ONLY. Its output pairs with
+data/regime_labels_weekly.csv (from labels/), which is built from
+realized asset prices and describes the week AFTER the features. The
+two are joined on week_ending at model-training time and must never be
+merged here — see labels/__init__.py for why that boundary is a
+directory boundary rather than a convention.
+
+Coverage is very uneven across sources and it matters more than any
+single column: the mood proxies and gdelt_bq_* cover ~99% of weeks,
+Spotify under half (a permanent ~20-month gap), and the live per-item
+sources 2-4 weeks each. Requiring complete rows across everything
+leaves almost no usable history, so prefer models that tolerate NaN
+(XGBoost does natively) and check per-column coverage before trusting
+a feature.
+
 READ THIS FIRST:
   - SPOTIFY (top50_full_history.csv) IS AGGREGATED TO ONE ROW/DAY HERE
     FOR THE FIRST TIME — region='US' only ('World' is just 4 recent

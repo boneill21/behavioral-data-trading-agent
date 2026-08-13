@@ -2,6 +2,21 @@
 Regime Predict: Classify Current (or Any) Week Into a Trained Regime
 --------------------------------------------------------------------------
 
+>>> SUPERSEDED — THIS MODULE HAS NOT BEEN MIGRATED YET <<<
+  Everything below describes the project's ORIGINAL unsupervised
+  design: KMeans clusters weekly mood signals into regimes, and an
+  XGBoost classifier is trained to reproduce those cluster labels.
+  The project has since moved to a supervised design in which the
+  ground truth is the REALIZED ASSET-PRICE regime of the following
+  week (see labels/ — labels/build_regime_labels.py produces
+  data/regime_labels_weekly.csv).
+
+  This module still reads only data/feature_matrix.csv and has no
+  knowledge of the label file. It runs, but it answers the old
+  question. The rewrite drops KMeans/silhouette entirely and trains
+  directly against the realized-price labels; until then, treat any
+  output from here as legacy.
+
 Inference-only — loads the artifacts regime_train.py saved and scores
 one week's mood-signal row with the trained XGBoost classifier (NOT
 KMeans directly — KMeans has no way to place a brand-new point without

@@ -14,15 +14,24 @@ NO cross-source joining. Each source answers a different question:
                                      going back ~5 years
 
 None of these are filtered to specific artists/tracks — deliberately.
-The goal is independent snapshots/series that can be compared/
-correlated later (e.g. "was overall news sentiment negative on days
-the chart moved a lot," or "did the Fear-Greed ratio predict a chart
-mood shift"), not a "this artist's press" column bolted onto each
-track row. (An earlier version of this pipeline did per-artist
+The goal is independent snapshots/series that later become FEATURES for
+predicting market regimes (see labels/ for the ground truth those
+features are trained against), not a "this artist's press" column
+bolted onto each track row.
+
+EVERYTHING THIS SCRIPT COLLECTS IS FEATURE-SIDE DATA. It is alternative
+data, observable at prediction time. Asset prices — the label side —
+are collected by sources/market_source.py, which is deliberately NOT
+run here; it is manual, since prices are re-pullable at any time while
+a missed day of the sources below is gone forever. (An earlier version of this pipeline did per-artist
 enrichment; it was replaced with this design because per-artist
 queries for "top news"/"top searches" don't actually answer that
 question — they answer a narrower one about press coverage of specific
 people, which wasn't the goal.)
+
+Spotify was this project's first source, not its thesis. It is now one
+feature among several, and a thin one: a permanent ~20-month collection
+gap leaves it covering under half the weeks the other sources do.
 
 Most sources are daily SNAPSHOTS (one dated CSV per day). The
 sentiment-proxies source is different — it's an ongoing weekly TIME

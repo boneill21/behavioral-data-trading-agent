@@ -1,40 +1,52 @@
 """
-News Reconcile: Combine Historical GDELT + Live VADER News Signals
+News Reconcile: Join Every Historical + Live News Signal by Date
 ------------------------------------------------------------------------
 
 Feature-engineering step 3 (see build_dataset.py's docstring and the
-project README's roadmap): assembles GDELT's historical daily
-tone/volume (news_historical_daily.csv, from news_backfill.py) and the
-live daily VADER-scored top-headlines aggregate
-(data/features/news_daily.csv, from features/daily_aggregates.py) into
-one date-joinable table.
+project README's roadmap): assembles all four news signals into one
+date-joinable table. They come from three different collectors and are
+NEVER blended into a single score:
+
+  gdelt_bq_*     daily tone/volume from the gdelt-bq BigQuery public
+                 dataset (sources/gdelt_bq_backfill.py). The best of
+                 the four: uniform daily coverage 2015-02 to present.
+  gdelt_*        daily tone/volume from GDELT's DOC API
+                 (sources/news_backfill.py). LEGACY — kept because it
+                 exists, but it is a `sourcecountry:US` slice with real
+                 multi-year holes (avg_tone is entirely absent for 2023
+                 and 2024) caused by rate limiting so severe the
+                 endpoint is effectively unusable for backfilling.
+  vader_hist_*   weekly VADER-scored GDELT article titles
+                 (sources/news_vader_backfill.py), broadcast across
+                 each week's 7 days.
+  vader_*        the live daily VADER-scored top-headline aggregate
+                 (data/features/news_daily.csv, via daily_aggregates.py).
 
 READ THIS FIRST:
   - THESE ARE KEPT AS SEPARATE COLUMNS, NOT BLENDED INTO ONE SCORE —
-    deliberate. GDELT's avg_tone (roughly -100..100) is computed over
-    essentially all US news coverage GDELT monitors that day; the
-    VADER columns are computed over APITube's ~50 "top" headlines,
-    scored with a general-purpose lexicon. Different scale, different
-    sampling methodology, different editorial selection (broad
-    monitoring vs. a ranked top-50). Forcing these into a single
-    number would require an arbitrary, unjustified weighting between
-    two different instruments measuring related-but-distinct things —
-    a downstream model can learn how to weight them itself far better
-    than a hardcoded formula here could guess. Column names are
-    prefixed (gdelt_/vader_) specifically so this is never ambiguous
-    downstream.
-  - PRACTICALLY NO DATE OVERLAP (as of this run): GDELT's historical
-    file covers 2015-2026 (with real gaps — see news_backfill.py's
-    docstring); the live VADER aggregate only has rows since this
-    project started daily collection (~July 2026). The outer join
-    below will show NaN in one side for nearly every row right now —
-    expected, not a bug. This will fill in naturally as the daily
-    pipeline keeps running.
-  - GDELT's `avg_tone` specifically still has real gaps (some years
-    entirely missing — see news_historical_daily.csv / this project's
-    known caveats) due to persistent, severe rate limiting on GDELT's
-    DOC API. `volume_pct` is more complete. Both are included as-is;
-    missing years are just NaN rows, not filled or interpolated.
+    deliberate, and the rule the whole module is organised around.
+    They measure a related thing (how negative was the news) with
+    different instruments: GDELT's tone is computed over essentially
+    every article it monitors, while the VADER columns score ~50 "top"
+    headlines with a general-purpose lexicon on a different scale;
+    within GDELT, the BigQuery series covers all monitored articles
+    while the DOC API series covers a `sourcecountry:US` query; and
+    vader_hist_* samples up to 250 titles per WEEK against the live
+    columns' ~50 per DAY. Forcing any of these together would require
+    an arbitrary weighting between different instruments, and would put
+    a discontinuity at each join date that reads as a real shift in
+    news sentiment. A downstream model can learn the weighting far
+    better than a hardcoded formula here could guess. Every column is
+    prefixed so the provenance is never ambiguous.
+  - COVERAGE IS UNEVEN BY DESIGN, NOT BY ACCIDENT. gdelt_bq_* covers
+    ~99% of weeks; gdelt_avg_tone under half; vader_hist_* only as far
+    as its rate-limited backfill has reached; vader_* only since daily
+    collection began. The outer join therefore leaves real NaN in most
+    rows for most columns — expected. Prefer gdelt_bq_* and treat the
+    DOC API columns as legacy.
+  - NOTHING HERE IS FILLED OR INTERPOLATED. Missing days stay missing;
+    features/build_feature_matrix.py decides what (if anything) to
+    forward-fill and applies explicit staleness caps when it does.
 
 Output: data/news_reconciled_daily.csv — one row per date, columns:
 date, gdelt_avg_tone, gdelt_volume_pct, vader_article_count,

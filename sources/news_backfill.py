@@ -1,6 +1,25 @@
 """
-News Backfill: Historical GDELT Daily News Tone & Volume
-------------------------------------------------------------
+News Backfill: Historical GDELT Daily News Tone & Volume (DOC API)
+------------------------------------------------------------------
+
+>>> LEGACY — PREFER sources/gdelt_bq_backfill.py <<<
+  The DOC API this module uses is rate-limited to the point of being
+  unusable for backfilling. Measured 2026-08-12: one year-chunk burned
+  ~10 minutes across 4 retries and returned nothing. The 429 body says
+  "Please limit requests to one every 5 seconds" while this module
+  already spaces requests at 30s, so it cannot be fixed by being
+  politer, and a browser User-Agent (which fixed Cboe's CDN) changes
+  nothing. The resulting file has real multi-year holes — avg_tone is
+  entirely absent for 2023 and 2024, exactly the years inside the
+  feature window.
+
+  sources/gdelt_bq_backfill.py queries the same corpus through the
+  gdelt-bq BigQuery public dataset instead: one SQL query, no rate
+  limit, uniform daily coverage 2015-02 to present (99.6% of days),
+  for ~18% of a free monthly quota. It writes alongside this module's
+  output under separate metric names. This module is kept only because
+  its data already exists and the two series are a useful cross-check
+  (they correlate +0.77 where they overlap).
 
 One-time (or occasional) HISTORICAL backfill for a general "how
 negative/positive was the news, and how much of it was there" daily

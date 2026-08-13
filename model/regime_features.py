@@ -2,20 +2,36 @@
 Regime Features: Weekly Mood-Signal Matrix for Regime Clustering
 --------------------------------------------------------------------
 
+>>> SUPERSEDED — THIS MODULE HAS NOT BEEN MIGRATED YET <<<
+  Everything below describes the project's ORIGINAL unsupervised
+  design: KMeans clusters weekly mood signals into regimes, and an
+  XGBoost classifier is trained to reproduce those cluster labels.
+  The project has since moved to a supervised design in which the
+  ground truth is the REALIZED ASSET-PRICE regime of the following
+  week (see labels/ — labels/build_regime_labels.py produces
+  data/regime_labels_weekly.csv).
+
+  This module still reads only data/feature_matrix.csv and has no
+  knowledge of the label file. It runs, but it answers the old
+  question. The rewrite drops KMeans/silhouette entirely and trains
+  directly against the realized-price labels; until then, treat any
+  output from here as legacy.
+
 Shared feature selection/loading for regime_train.py and
 regime_predict.py — kept in one place so training and inference can
 never silently drift onto different column sets (see model docstrings
 for why that matters here).
 
 READ THIS FIRST:
-  - REGIMES ARE DEFINED ON MOOD SIGNALS ONLY, NOT ON THE SPOTIFY CHART
-    ITSELF — deliberate. The whole point (per this project's framing:
-    "did the Fear-Greed ratio predict a chart mood shift") is to
-    define a consumer-confidence/certainty regime independently of
-    music data, so it can later be checked against chart behavior
-    without that check being circular. `chart_turnover`,
-    `energy_mean`, etc. are excluded from both CLUSTER_COLUMNS and
-    CLASSIFIER_COLUMNS on purpose.
+  - THE SPOTIFY EXCLUSION BELOW IS OBSOLETE UNDER THE NEW DESIGN.
+    `chart_turnover`, `energy_mean` etc. are excluded here because
+    clustering mood signals and then checking the clusters against
+    chart behaviour would have been circular. With an asset-price
+    label that circularity is gone: chart columns become legitimate
+    FEATURES, and the project's original question finally gets tested
+    as a prediction rather than a correlation. Add them when this
+    module is rewritten — noting Spotify covers well under half the
+    weeks the other features do.
   - CLUSTER_COLUMNS (used to FIT the KMeans regimes) is restricted to
     columns from data/feature_matrix.csv that are ~fully populated
     (only the single expected rolling-window warmup week is NaN) —
