@@ -1,54 +1,45 @@
 """
-Regime Predict: Classify Current (or Any) Week Into a Trained Regime
---------------------------------------------------------------------------
+Regime Predict: Score a Week Into a Predicted Next-Week Regime
+------------------------------------------------------------------
 
->>> SUPERSEDED — THIS MODULE HAS NOT BEEN MIGRATED YET <<<
-  Everything below describes the project's ORIGINAL unsupervised
-  design: KMeans clusters weekly mood signals into regimes, and an
-  XGBoost classifier is trained to reproduce those cluster labels.
-  The project has since moved to a supervised design in which the
-  ground truth is the REALIZED ASSET-PRICE regime of the following
-  week (see labels/ — labels/build_regime_labels.py produces
-  data/regime_labels_weekly.csv).
+Inference-only. Loads the artifacts regime_train.py saved and scores one
+week's alternative-data features into a predicted regime for the
+FOLLOWING week.
 
-  This module still reads only data/feature_matrix.csv and has no
-  knowledge of the label file. It runs, but it answers the old
-  question. The rewrite drops KMeans/silhouette entirely and trains
-  directly against the realized-price labels; until then, treat any
-  output from here as legacy.
+>>> READ THIS FIRST — WHAT THE OUTPUT MEANS (AND CURRENTLY DOESN'T) <<<
+  A prediction here is a claim about the week AFTER the week you pass
+  in, because that is how labels/build_regime_labels.py defines the
+  target.
 
-Inference-only — loads the artifacts regime_train.py saved and scores
-one week's mood-signal row with the trained XGBoost classifier (NOT
-KMeans directly — KMeans has no way to place a brand-new point without
-the full history it was fit on; the classifier is what makes "run
-inference on current data" actually fast/practical, see
-regime_train.py's docstring).
+  AS OF 2026-08-13 THIS MODEL HAS NO DEMONSTRATED PREDICTIVE VALUE.
+  On the held-out period its macro-F1 (0.206) is indistinguishable from
+  random guessing that respects class frequencies (0.206) and from
+  simply repeating last week's regime (0.202), and its raw accuracy
+  (26%) is BELOW the 39% you get by always predicting `baseline`.
+  Read model/artifacts/metrics.json before using any output from here
+  for anything. Treat the class probabilities as a diagnostic of what
+  the model has learned, not as a forecast to act on.
 
-READ THIS FIRST:
-  - Defaults to the MOST RECENT week in data/feature_matrix.csv
-    ("the current state of the world") — pass --week-ending to score
-    any historical week instead (useful for sanity-checking against
-    regime_profiles.csv, or spot-checking a specific past event).
-  - Prints the predicted regime id, its probability, and the full
-    probability distribution across all regimes — a low-confidence
-    top prediction (probabilities spread fairly evenly) is itself
-    informative ("the current week doesn't clearly resemble any one
-    historical regime yet") and worth reporting, not hiding behind a
-    single hard label.
-  - Regime IDs are just the integers KMeans assigned (0, 1, 2, ...) —
-    this script does NOT guess a human name for them. Read
-    model/artifacts/regime_profiles.csv (each regime's mean signal
-    values) to decide what each one represents, per this project's
-    "regimes we can later define" framing, and update REGIME_LABELS
-    below once you have names you're confident in.
+  This is reported rather than hidden because the previous version of
+  this pipeline produced near-perfect accuracy against its own KMeans
+  labels and that number meant nothing. An honest low score against
+  real labels is more useful than a high score against invented ones.
 
-Setup:
-    pip install pandas xgboost joblib   (already dependencies)
-    Run model/regime_train.py first — this script only loads its output.
+READ THIS FIRST (mechanics):
+  - COLUMNS COME FROM THE ARTIFACT, NOT FROM THIS FILE. Feature
+    selection depends on measured coverage and changes as data
+    accumulates, so regime_train.py records the exact list and order it
+    used; this module replays it. A column missing from the current
+    matrix is passed as NaN rather than skipped, because dropping it
+    would shift every later column by one position and produce
+    confident nonsense.
+  - NaN IS EXPECTED AND FINE. XGBoost learned a default direction for
+    missing values at train time, so a week where (say) the Spotify
+    chart aggregates are absent still scores.
 
-    Run standalone (from the repo root):
-        python -m model.regime_predict
-        python -m model.regime_predict --week-ending 2024-03-10
+Usage:
+    python -m model.regime_predict                       # most recent week
+    python -m model.regime_predict --week-ending 2026-03-15
 """
 
 from __future__ import annotations
@@ -58,75 +49,78 @@ import json
 import logging
 from pathlib import Path
 
-import joblib
 import pandas as pd
 from xgboost import XGBClassifier
 
-from .regime_features import load_weekly_mood_matrix
+from .regime_features import load_weekly_features
 
 log = logging.getLogger(__name__)
 
 ARTIFACTS_DIR = Path("model") / "artifacts"
 
-# Fill in once regime_profiles.csv has been reviewed and each regime
-# id has a real interpretation — left blank (id-only) until then.
-REGIME_LABELS: dict[int, str] = {}
+
+def load_artifacts() -> tuple[XGBClassifier, list[str], list[str]]:
+    classifier_path = ARTIFACTS_DIR / "classifier.json"
+    if not classifier_path.exists():
+        raise SystemExit(
+            f"{classifier_path} not found — run `python -m model.regime_train` first."
+        )
+    model = XGBClassifier()
+    model.load_model(classifier_path)
+    columns = json.loads((ARTIFACTS_DIR / "feature_columns.json").read_text())
+    classes = json.loads((ARTIFACTS_DIR / "label_classes.json").read_text())
+    return model, columns, classes
 
 
-def load_artifacts():
-    with open(ARTIFACTS_DIR / "feature_columns.json") as f:
-        columns = json.load(f)
-    classifier = XGBClassifier()
-    classifier.load_model(ARTIFACTS_DIR / "classifier.json")
-    return classifier, columns["classifier"]
-
-
-def predict_week(week_ending: str | None = None) -> tuple[pd.Timestamp, int, dict[int, float]]:
-    classifier, classifier_columns = load_artifacts()
-    weekly = load_weekly_mood_matrix()
-
-    if week_ending is not None:
+def feature_row(week_ending: str | None, columns: list[str]) -> tuple[pd.Series, pd.Timestamp]:
+    weekly = load_weekly_features()
+    if week_ending:
         target = pd.Timestamp(week_ending)
         if target not in weekly.index:
-            available = weekly.index.max()
-            raise ValueError(
-                f"No week ending exactly on {target.date()} in feature_matrix.csv "
-                f"(latest available: {available.date()}). Weeks are indexed by "
-                f"the ISO week's last date — check data/feature_matrix.csv."
-            )
-        row = weekly.loc[[target]]
+            nearest = weekly.index[weekly.index.get_indexer([target], method="nearest")[0]]
+            log.warning("No row for %s — using nearest available week %s",
+                        target.date(), nearest.date())
+            target = nearest
     else:
-        row = weekly.iloc[[-1]]
+        target = weekly.index.max()
 
-    X = row[classifier_columns]
-    proba = classifier.predict_proba(X)[0]
-    predicted = int(proba.argmax())
-    proba_by_regime = {i: round(float(p), 4) for i, p in enumerate(proba)}
-    return row.index[0], predicted, proba_by_regime
+    # Missing columns are added as NaN to preserve order — see docstring.
+    for column in columns:
+        if column not in weekly.columns:
+            log.warning("Column %r absent from the matrix — passing NaN", column)
+            weekly[column] = pd.NA
+    return weekly.loc[target, columns], target
 
 
 def main():
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
-    )
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--week-ending",
-        default=None,
-        help="YYYY-MM-DD, must match an exact week_ending date in feature_matrix.csv. "
-        "Defaults to the most recent available week.",
-    )
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    parser = argparse.ArgumentParser(
+        description="Predict the regime of the week FOLLOWING the given week.")
+    parser.add_argument("--week-ending", default=None, help="YYYY-MM-DD")
     args = parser.parse_args()
 
-    week_ending, predicted, proba_by_regime = predict_week(args.week_ending)
-    label = REGIME_LABELS.get(predicted, f"regime {predicted}")
+    model, columns, classes = load_artifacts()
+    row, week = feature_row(args.week_ending, columns)
 
-    print(f"\nWeek ending {week_ending.date()}:")
-    print(f"  Predicted: {label} (confidence {proba_by_regime[predicted]:.1%})")
-    print("  Full distribution:")
-    for regime_id, p in sorted(proba_by_regime.items(), key=lambda kv: -kv[1]):
-        name = REGIME_LABELS.get(regime_id, f"regime {regime_id}")
-        print(f"    {name}: {p:.1%}")
+    frame = row.to_frame().T.astype(float)
+    probabilities = model.predict_proba(frame)[0]
+    ranked = pd.Series(probabilities, index=classes).sort_values(ascending=False)
+
+    missing = int(row.isna().sum())
+    print(f"\nFeatures from week ending {week.date()} "
+          f"({len(columns) - missing}/{len(columns)} present)")
+    print(f"Prediction is for the week AFTER that: {(week + pd.Timedelta(days=7)).date()}\n")
+    for name, probability in ranked.items():
+        marker = " <-- predicted" if name == ranked.index[0] else ""
+        print(f"  {name:<26}{probability:6.1%}{marker}")
+
+    metrics_path = ARTIFACTS_DIR / "metrics.json"
+    if metrics_path.exists():
+        metrics = json.loads(metrics_path.read_text())
+        if not metrics.get("beats_persistence", False):
+            print("\n  WARNING: this model does not beat a persistence baseline on "
+                  "held-out data (see metrics.json). The ranking above should not "
+                  "be treated as a forecast.")
 
 
 if __name__ == "__main__":
