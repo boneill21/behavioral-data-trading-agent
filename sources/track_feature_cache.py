@@ -210,8 +210,13 @@ def estimate_missing(limit: int | None, delay: float = 0.5) -> pd.DataFrame:
     result straight in, so an interrupted run keeps everything it got.
     Requires GENIUS_ACCESS_TOKEN and/or LASTFM_API_KEY.
     """
+    from dotenv import load_dotenv
+
     from .feature_estimation import EstimationCache, estimate_features
 
+    # Same pattern as spotify_source.py / spotify_backfill.py — the keys
+    # live in .env, which nothing loads implicitly.
+    load_dotenv()
     genius = os.environ.get("GENIUS_ACCESS_TOKEN")
     lastfm = os.environ.get("LASTFM_API_KEY")
     if not genius and not lastfm:
