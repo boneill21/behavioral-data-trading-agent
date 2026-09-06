@@ -346,3 +346,57 @@ almost nothing over persistence on the one task with real structure, and the
 regime-break targets have no learnable signal at weekly cadence at all. The
 lasting output is the noise-null methodology — without it this run would have
 been logged as the project's first strong positive result.
+
+---
+
+## Experiment 6 — tuned XGBoost under a leakage-safe time-aware protocol
+
+**Why:** Experiments 1–5 used fixed hyperparameters and a single 80/20 split.
+That leaves an obvious objection open — maybe the configuration was simply
+wrong. This tunes properly, but tuning is where time-series leakage usually
+enters (a random K-fold search trains on 2026 and validates on 2018), so the
+protocol is built to make that impossible: `model/tscv_workflow.py`.
+
+**Protocol:** chronological holdout (earliest 80% development, latest 20%
+untouched test, 1-row embargo between them); `TimeSeriesSplit(n_splits=5,
+gap=1)` on development data only; coverage-based feature selection, class
+weights and the decision threshold all fitted per training fold; staged search
+over the 1,458-point grid (~115 configurations, ~580 fits per task);
+selection on mean CV score alone; one single test evaluation.
+
+The embargo defaults to 1 row because week t's label covers (t, t+1w] —
+verified as `label_week_ending == week_ending + 7` for all 621 rows — so a
+training row's label period overlaps the next row's feature timestamp. Label
+windows do not overlap each other, so one row is sufficient.
+
+**Results** — development CV (used for tuning) vs the untouched test:
+
+| Task | metric | CV mean ± sd | test | best baseline (test) | permutation p |
+|---|---|---|---:|---:|---:|
+| control | ROC AUC | 0.568 ± 0.100 | 0.536 | 0.588 (stratified) | 0.300 |
+| confidence | ROC AUC | 0.565 ± 0.050 | 0.569 | 0.580 (logistic) | 0.140 |
+| regime | macro-F1 | 0.189 ± 0.043 | 0.135 | 0.210 (persistence) | 0.900 |
+
+Baselines (majority, stratified, L2 logistic in a per-fold pipeline, shallow
+tree, persistence) ran on identical splits. **XGBoost does not beat them on
+the test period for any task.** On `regime` it loses to every baseline, and
+90% of models fit on shuffled labels scored higher.
+
+Expanding vs rolling (`max_train_size=200`) windows were compared on
+development data: expanding was equal or better on all three tasks
+(0.568/0.565/0.189 vs 0.542/0.562/0.173).
+
+**A methodological note worth keeping.** The first version of the permutation
+check used a single shuffled fit, and it produced nonsense in both directions
+— control's lone draw scored 0.596 against the real model's 0.536, while
+confidence's 20-draw null gave 0/20 and an apparent p < 0.05. Widening
+confidence's null to 200 draws moved it to **p = 0.140**. On ~100 test rows a
+single shuffled fit lands anywhere in roughly [0.32, 0.65], so any permutation
+result from few draws is uninterpretable. The check now builds a full null
+distribution and reports an empirical p-value; `--permutation-draws` controls
+the count and 20 is too few to resolve anything near 0.05.
+
+**Conclusion.** Hyperparameters were not the problem. Under a protocol
+specifically built to prevent optimistic bias, all three tasks are at chance
+on the untouched test period, and none beats a naive baseline. This closes the
+"maybe it was undertuned" explanation.
