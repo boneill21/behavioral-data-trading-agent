@@ -273,9 +273,12 @@ def main():
         frame, filled = fill_from_cache(frame, load_cache())
         frame.to_csv(args.apply, index=False)
         log.info("Filled %d cell(s) in %s", filled, args.apply)
-    if args.estimate:
+    # --refresh-weak implies estimation; it selects WHICH rows to estimate,
+    # so requiring --estimate alongside it would be a trap that silently
+    # printed the status report instead of doing the work.
+    if args.estimate or args.refresh_weak:
         estimate_missing(args.limit, refresh_weak=args.refresh_weak)
-    if args.status or not any([args.seed, args.apply, args.estimate]):
+    if args.status or not any([args.seed, args.apply, args.estimate, args.refresh_weak]):
         report_status()
 
 

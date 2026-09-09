@@ -9,7 +9,7 @@ $uicideboy$::genesis,2UbMJbQq6G0TJnmnubgolV,0.527,0.71,-6.5,0.123,True,"cloud ra
 $uicideboy$::matte black,0hPRWztAIbNkt6GcFcLiqF,0.556,0.71,-6.5,0.227,True,"cloud rap, hip-hop, trap, rap, horrorcore, phonk, memphis rap, emo rap, trillwave, hip hop",nlp_estimate,2026-08-13
 $uicideboy$::napoleon,328p9YLeNTjWUnL6qCXqmv,0.526,0.71,-6.5,0.351,True,"cloud rap, hip-hop, trap, rap, horrorcore, phonk, memphis rap, emo rap, trillwave, hip hop",nlp_estimate,2026-08-13
 "$uicideboy$::oh, what a wretched man i am!",6LCGD2bl7itBHHayQ4ltPc,0.473,0.71,-6.5,0.364,True,"cloud rap, hip-hop, trap, rap, horrorcore, phonk, memphis rap, emo rap, trillwave, hip hop",nlp_estimate,2026-08-13
-$uicideboy$::the thin grey line,,0.65,0.71,-6.5,0.525,False,"cloud rap, hip-hop, trap, rap, horrorcore, phonk, memphis rap, emo rap, trillwave, hip hop",nlp_estimate,2026-08-13
+$uicideboy$::the thin grey line,,0.517,0.71,-6.5,0.484,True,"cloud rap, hip-hop, trap, rap, horrorcore, phonk, memphis rap, trillwave, emo rap, hip hop",nlp_estimate,2026-09-09
 *nsync::bye bye bye,62bOmKYxYg7dhrC6gH9vFn,0.312,0.73,-5.75,0.107,True,"pop, boybands, 90s, dance, boy band, american, male vocalists, teen pop, boyband, 00s",nlp_estimate,2026-08-13
 *nsync::bye bye bye - from deadpool and wolverine soundtrack,,0.5115,0.73,-5.75,0.3995,True,"pop, boybands, 90s, dance, boy band, american, male vocalists, teen pop, boyband, 00s",nlp_estimate,2026-08-13
 "*nsync::merry christmas, happy holidays",15coTBAzEN1bOeipoNDZAR,0.473,0.73,-5.75,0.887,True,"pop, boybands, 90s, dance, boy band, american, male vocalists, teen pop, boyband, 00s",nlp_estimate,2026-08-13
@@ -64,7 +64,7 @@ $uicideboy$::the thin grey line,,0.65,0.71,-6.5,0.525,False,"cloud rap, hip-hop,
 21 savage::monster,2FUNBaa5DwItJtYEBgAblU,0.613,0.71,-6.5,0.433,True,"trap, hip-hop, rap, hip hop, atlanta, british, uk, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
 21 savage::n.h.i.e.,6x9pCndnXEoea0CMcfjs9W,0.5395,0.71,-6.5,0.459,True,"trap, hip-hop, rap, hip hop, atlanta, uk, british, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
 21 savage::numb,0G149jkGWKwrPXUGkEDgWM,0.527,0.71,-6.5,0.327,True,"trap, hip-hop, rap, hip hop, atlanta, british, uk, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
-21 savage::née-nah,2yUzr8Sr6ldG8vmHhZwTnz,0.65,0.71,-6.5,0.525,False,"trap, hip-hop, rap, hip hop, atlanta, uk, british, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
+21 savage::née-nah,2yUzr8Sr6ldG8vmHhZwTnz,0.453,0.71,-6.5,0.385,True,"trap, hip-hop, rap, hip hop, atlanta, british, uk, southern hip hop, underground rap, gangsta rap",nlp_estimate,2026-09-09
 21 savage::out for the night,0ZKKJTv21zJpNrKiL0LYyV,0.603,0.71,-6.5,0.258,True,"trap, hip-hop, rap, hip hop, atlanta, british, uk, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
 21 savage::pop ur shit,47yD0e9MCRIB8dgUXPfyW3,0.572,0.71,-6.5,0.3565,True,"trap, hip-hop, rap, hip hop, atlanta, uk, british, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
 21 savage::prove it,5wttBUDyaHAR5q9fYnN3YF,0.61,0.71,-6.5,0.6115,True,"trap, hip-hop, rap, hip hop, atlanta, uk, british, southern hip hop, gangsta rap, underground rap",nlp_estimate,2026-08-13
@@ -929,7 +929,7 @@ chris stapleton::white horse,1DgtQlVNotingln271ZKCx,0.414,0.5,-8.5,0.521,True,"c
 chris stapleton::you should probably leave,2UikqkwBv7aIvlixeVXHWt,0.4685,0.5,-8.5,0.396,True,"country, americana, singer-songwriter, folk, bluegrass, country rock, southern rock, alt-country, kentucky, blues",nlp_estimate,2026-08-13
 chuck berry::run rudolph run,2pnPe4pJtq7689i5ydzvJJ,0.5675,0.5,-6.5,0.55,True,"rock and roll, classic rock, blues, rock n roll, rock, 50s, rockabilly, oldies, american, 60s",nlp_estimate,2026-08-13
 cico p::tampa,5jc4Qcs98R4ZDku8ictuE3,0.589,0.7,-6.5,0.444,True,"rap, usa, american",nlp_estimate,2026-08-13
-cigarettes after sex::apocalypse,3AVrVz5rK8Hrqo9YGiVGN5,0.6,0.49333333333333335,-10.0,0.714,True,"dream pop, shoegaze, slowcore, lo-fi, indie, ambient pop, american, indie pop, ambient, pop",nlp_estimate,2026-08-13
+cigarettes after sex::apocalypse,3AVrVz5rK8Hrqo9YGiVGN5,0.6,0.4933333333333333,-10.0,0.714,True,"dream pop, shoegaze, slowcore, lo-fi, indie, ambient pop, american, indie pop, ambient, pop",nlp_estimate,2026-08-13
 cj::whoopty,5vGLcdRuSbUhD8ScwsGSdA,0.524,0.71,-6.5,0.45,True,"rap, hip-hop, rnb, hip hop, new york, trap, reggae, drum and bass, american, usa",nlp_estimate,2026-08-13
 ckay::love nwantiti (ah ah ah),2Xr1dTzJee307rmrkt8c0g,0.48,0.55,-8.0,0.609,True,"rnb, nigerian, nigeria, afrobeat, afrobeats, african, artistes",nlp_estimate,2026-08-13
 clairo::sofia,7B3z0ySL9Rr0XvZEAjWZzM,0.857,0.615,-7.0,0.167,True,"bedroom pop, indie pop, dream pop, lo-fi, pop, indie, singer-songwriter, soft rock, synthpop, american",nlp_estimate,2026-08-13
@@ -2023,7 +2023,7 @@ jason aldean::try that in a small town,5BqI4ugJL5WaPRQ6MlC8Ho,0.5355,0.55,-7.0,0
 "jawsh 685, jason derulo::savage love (laxed - siren beat)",1xQ6trAsedVPCdbtDAmk0c,0.815,0.55,-8.0,0.574,True,,nlp_estimate,2026-08-13
 "jay rock, kendrick lamar, future, james blake::king's dead (with kendrick lamar, future & james blake)",51rXHuKN8Loc4sUlKPODgH,0.5,0.71,-6.5,0.5,True,"rap, hip hop, future, trap, jay rock, kendrick lamar, james blake",nlp_estimate,2026-08-13
 "jaÿ-z, rihanna, kanye west::run this town",7LR85XLWw2yXqKBSI5brbG,0.35,0.55,-8.0,0.1,True,,nlp_estimate,2026-08-13
-"jeff buckley::lover, you should've come over",6Jv7kjGkhY2fT4yuBF3aTz,0.447,0.47500000000000003,-8.875,0.675,True,"singer-songwriter, rock, alternative, folk, indie, alternative rock, 90s, american, acoustic, folk rock",nlp_estimate,2026-08-13
+"jeff buckley::lover, you should've come over",6Jv7kjGkhY2fT4yuBF3aTz,0.447,0.475,-8.875,0.675,True,"singer-songwriter, rock, alternative, folk, indie, alternative rock, 90s, american, acoustic, folk rock",nlp_estimate,2026-08-13
 "jennie, doechii::extral (feat. doechii)",7AKwWqnoMmvCqBQtcdIECG,0.5,0.55,-8.0,0.5,True,"soty, jennie",nlp_estimate,2026-08-13
 jennie::less than a lover,19UnXjpLshSLobPspdyxlD,0.444,0.68,-6.0,0.824,True,"k-pop, korean, kpop, pop, jennie, blackpink, rnb, oddatelier, female vocalists, eurovision",nlp_estimate,2026-08-13
 "jennifer lopez, pitbull::on the floor",3C0nOe05EIt1390bVABLyN,0.6875,0.7225,-6.125,0.6125,False,"pop, rnb, latin, female vocalists, dance, american, jennifer lopez, latin pop, r&b, sexy",nlp_estimate,2026-08-13
@@ -2049,7 +2049,7 @@ jimmy buffett::come monday,0yje3JVMgJNZENayymCTHA,0.575,0.5767,-6.5,0.4625,True,
 jimmy buffett::margaritaville,4EEjMyQub6tgFVshlM9j1M,0.4965,0.5767,-6.5,0.395,True,"singer-songwriter, beach music, country, classic rock, rock, jimmy buffett, soft rock, pop, beach, island",nlp_estimate,2026-08-13
 "john carpenter, cody carpenter, daniel davies::halloween theme",6Z36wt7oo6xm2uGN00PnTq,,0.25,-16.0,,False,"ambient, soundtrack, synth, halloween, movie, john carpenter",nlp_estimate,2026-08-13
 john carpenter::halloween theme - main title,7swocJUCUWTCiRUAU9oerC,,0.25,-16.0,,False,"soundtrack, electronic, instrumental, composer, film music composer, horror, ost, ambient, synthwave, american",nlp_estimate,2026-08-13
-"john denver::take me home, country roads",1YYhDizHx7PnDhAhko6cDS,0.364,0.46666666666666673,-9.333333333333334,0.667,True,"country, folk, singer-songwriter, acoustic, classic rock, 70s, john denver, american, oldies, male vocalists",nlp_estimate,2026-08-13
+"john denver::take me home, country roads",1YYhDizHx7PnDhAhko6cDS,0.364,0.4666666666666667,-9.333333333333334,0.667,True,"country, folk, singer-songwriter, acoustic, classic rock, 70s, john denver, american, oldies, male vocalists",nlp_estimate,2026-08-13
 john legend::love me now,6nxQdXa1uAL0rY72wPZu89,0.659,0.625,-7.75,0.673,True,"soul, rnb, neo-soul, singer-songwriter, hip-hop, r&b, male vocalists, john legend, american, neo soul",nlp_estimate,2026-08-13
 "john lennon, yoko ono::happy xmas (war is over) - remastered 2010",3zJw3rugfpVrmBeDDnUYzy,,0.5900000000000001,-6.25,,False,"classic rock, rock, avant-garde, pop, the beatles, experimental, 70s, british, john lennon, pop rock",nlp_estimate,2026-08-13
 john lennon::happy xmas (war is over) - remastered 2010,27RYrbL6S02LNVhDWVl38b,0.7,0.59,-6.25,0.55,False,"classic rock, rock, singer-songwriter, british, pop, 70s, john lennon, the beatles, pop rock, 60s",nlp_estimate,2026-08-13
@@ -2270,7 +2270,7 @@ justin bieber::zuma house,0IN2OlF0IyXX7JauElaWZw,0.7,0.665,-6.75,0.5,True,"pop, 
 justin timberlake::filthy,1L3NV7VrCiuE8C5QlhdeQL,0.472,0.686,-6.7,0.685,True,"pop, rnb, dance, male vocalists, hip-hop, american, r&b, justin timberlake, soul, hip hop",nlp_estimate,2026-08-13
 justin timberlake::man of the woods,4KTU5aa5s547f1JF5DImhF,0.667,0.686,-6.7,0.788,True,"pop, rnb, dance, male vocalists, hip-hop, american, r&b, justin timberlake, soul, hip hop",nlp_estimate,2026-08-13
 justin timberlake::selfish,0QosomGFiJYOxj2ViZfqng,0.626,0.686,-6.7,0.444,True,"pop, rnb, dance, male vocalists, hip-hop, american, r&b, justin timberlake, soul, hip hop",nlp_estimate,2026-08-13
-jvke::golden hour,6GD1eomgaGT1Epto6Q5eAo,0.545,0.49333333333333335,-10.666666666666666,0.812,True,"indie pop, pop, my top songs, indie, american, classical, usa, christian, beautiful, cute",nlp_estimate,2026-08-13
+jvke::golden hour,6GD1eomgaGT1Epto6Q5eAo,0.545,0.4933333333333333,-10.666666666666666,0.812,True,"indie pop, pop, my top songs, indie, american, classical, usa, christian, beautiful, cute",nlp_estimate,2026-08-13
 kacey musgraves::deeper well,333XFHKsHU0pOocFzBgrJi,0.498,0.615,-6.5,0.6875,True,"country, female vocalists, singer-songwriter, pop, contemporary country, country pop, american, americana, texas country, female country",nlp_estimate,2026-08-13
 kacey musgraves::dry spell,3q5qgzl5xwEtbrZVi3agEJ,0.381,0.615,-6.5,0.35,True,"country, female vocalists, singer-songwriter, pop, contemporary country, country pop, american, americana, texas country, female country",nlp_estimate,2026-08-13
 kacey musgraves::justified,6IW4TUC3zHW4tpikDg1w7Y,0.484,0.615,-6.5,0.524,True,"country, female vocalists, singer-songwriter, pop, contemporary country, country pop, american, americana, texas country, female country",nlp_estimate,2026-08-13
@@ -3567,34 +3567,34 @@ no name no fame::swervin' in my lane,2Zt8kdAVOVIfeCtbMAd21c,0.441,0.55,-8.0,0.38
 noah kahan & hozier::northern attitude (with hozier),4oEf84vBYVftf6KmZexhVo,0.4375,0.4875,-9.0,0.475,False,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan & kacey musgraves::she calls me back (with kacey musgraves),0MpQPb1hrwk4dPiyWEGmer,0.4532,0.4875,-9.0,0.43,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan & post malone::dial drunk (with post malone),22VHOlVYBqytsrAqV8yXBK,0.5523,0.4875,-9.0,0.7375,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::23,3EnTGnmNu1TDEcpbbTajuo,0.424,0.48750000000000004,-9.0,0.577,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::all them horses,4y3VBhJPEztyRmNxfK3tZ5,0.453,0.48750000000000004,-9.0,0.512,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::american cars,3WRgRy12YW4I9mjodKXWwy,0.455,0.48750000000000004,-9.0,0.56,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::call your mom,3yn01PcU95PTbiZ3xvop2j,0.535,0.48750000000000004,-9.0,0.423,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::dan,3x0J8f16jDLhOr4ohzoq9u,0.477,0.48750000000000004,-9.0,0.667,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::dashboard,6rlU0kRQNjMZ7t5I92yCIi,0.472,0.48750000000000004,-9.0,0.167,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::deny deny deny,6OICC2Us0JVbUgGXFJJOzZ,0.493,0.48750000000000004,-9.0,0.276,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::dial drunk,22VHOlVYBqytsrAqV8yXBK,0.464,0.48750000000000004,-9.0,0.367,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::doors,3iU2qsthCTo5EeTE03l3Si,0.603,0.48750000000000004,-9.0,0.5,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::downfall,5tGnphp8D9Doa2ZULhJSMx,0.452,0.48750000000000004,-9.0,0.273,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::end of august,4fEUmNN8KK5sNqvKjBstKg,0.273,0.48750000000000004,-9.0,0.55,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::23,3EnTGnmNu1TDEcpbbTajuo,0.424,0.4875,-9.0,0.577,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::all them horses,4y3VBhJPEztyRmNxfK3tZ5,0.453,0.4875,-9.0,0.512,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::american cars,3WRgRy12YW4I9mjodKXWwy,0.455,0.4875,-9.0,0.56,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::call your mom,3yn01PcU95PTbiZ3xvop2j,0.535,0.4875,-9.0,0.423,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::dan,3x0J8f16jDLhOr4ohzoq9u,0.477,0.4875,-9.0,0.667,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::dashboard,6rlU0kRQNjMZ7t5I92yCIi,0.472,0.4875,-9.0,0.167,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::deny deny deny,6OICC2Us0JVbUgGXFJJOzZ,0.493,0.4875,-9.0,0.276,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::dial drunk,22VHOlVYBqytsrAqV8yXBK,0.464,0.4875,-9.0,0.367,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::doors,3iU2qsthCTo5EeTE03l3Si,0.603,0.4875,-9.0,0.5,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::downfall,5tGnphp8D9Doa2ZULhJSMx,0.452,0.4875,-9.0,0.273,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::end of august,4fEUmNN8KK5sNqvKjBstKg,0.273,0.4875,-9.0,0.55,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan::forever,0FlwhvrncUKrEAhzunmCKm,0.4507,0.4875,-9.0,0.4985,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::haircut,4rECUI03C2RMqr5GYvqjlJ,0.455,0.48750000000000004,-9.0,0.434,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::headed north,18nzftpeT2fUyazRK3rDek,0.468,0.48750000000000004,-9.0,0.429,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::lighthouse,5eAR1QuDO23Em4r8o5yLul,0.333,0.48750000000000004,-9.0,0.571,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::no complaints,52DudaVZObvmBgEX6IObHX,0.455,0.48750000000000004,-9.0,0.308,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::haircut,4rECUI03C2RMqr5GYvqjlJ,0.455,0.4875,-9.0,0.434,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::headed north,18nzftpeT2fUyazRK3rDek,0.468,0.4875,-9.0,0.429,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::lighthouse,5eAR1QuDO23Em4r8o5yLul,0.333,0.4875,-9.0,0.571,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::no complaints,52DudaVZObvmBgEX6IObHX,0.455,0.4875,-9.0,0.308,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan::orbiter,77fL8ATR0dpUDLI0XLmDBV,0.4375,0.4875,-9.0,0.475,False,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::paid time off,7mOe6qQYMq1MCzJcifwPu4,0.404,0.48750000000000004,-9.0,0.577,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::paul revere,1dHtMSJ1Ozg2Ja6GX4McAO,0.467,0.48750000000000004,-9.0,0.333,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::porch light,0AV4GhGeGCVJphsMTxDWdE,0.525,0.48750000000000004,-9.0,0.333,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::spoiled,0Shd736f6A7tJxzCTUI69X,0.466,0.48750000000000004,-9.0,0.357,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::staying still,35po0dhj4pRkbVDeooNVBW,0.568,0.48750000000000004,-9.0,0.576,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::paid time off,7mOe6qQYMq1MCzJcifwPu4,0.404,0.4875,-9.0,0.577,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::paul revere,1dHtMSJ1Ozg2Ja6GX4McAO,0.467,0.4875,-9.0,0.333,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::porch light,0AV4GhGeGCVJphsMTxDWdE,0.525,0.4875,-9.0,0.333,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::spoiled,0Shd736f6A7tJxzCTUI69X,0.466,0.4875,-9.0,0.357,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::staying still,35po0dhj4pRkbVDeooNVBW,0.568,0.4875,-9.0,0.576,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan::stick season,0mflMxspEfB0VbI1kyLiAv,0.4375,0.4875,-9.0,0.475,False,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::the great divide,77zqs8ucHCSk5jh9TYec4b,0.5,0.48750000000000004,-9.0,0.476,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::we go way back,0BCWfP8NXjwmINTW1MyMu1,0.455,0.48750000000000004,-9.0,0.636,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::the great divide,77zqs8ucHCSk5jh9TYec4b,0.5,0.4875,-9.0,0.476,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::we go way back,0BCWfP8NXjwmINTW1MyMu1,0.455,0.4875,-9.0,0.636,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 noah kahan::willing and able,6pk6E0SZxILzfaAGFngxEs,0.4375,0.4875,-9.0,0.475,False,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, pov indie, vermont, country",nlp_estimate,2026-08-13
-"noah kahan::your needs, my needs",5S9hlmzNQwZuhynLfxZ8Lg,0.5,0.48750000000000004,-9.0,0.75,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
-noah kahan::you’re gonna go far,4nHJcUtNSUVjXRnjdP29Bk,0.47,0.48750000000000004,-9.0,0.447,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+"noah kahan::your needs, my needs",5S9hlmzNQwZuhynLfxZ8Lg,0.5,0.4875,-9.0,0.75,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
+noah kahan::you’re gonna go far,4nHJcUtNSUVjXRnjdP29Bk,0.47,0.4875,-9.0,0.447,True,"indie, folk, singer-songwriter, acoustic, indie folk, united states, usa, vermont, pov indie, country",nlp_estimate,2026-08-13
 "normani, cardi b::wild side (feat. cardi b)",4XkrlDVc8UQUvsyRsxvU0M,0.5,0.55,-8.0,1.0,True,,nlp_estimate,2026-08-13
 normani::motivation,0rIAC4PXANcKmitJfoqmVm,0.564,0.64,-7.0,0.667,True,"rnb, pop, soul, fifth harmony, normani, female vocalists, usa, my top songs, queen, american",nlp_estimate,2026-08-13
 "notd, bea miller::i wanna know (feat. bea miller)",18W92Zm1KjLCbUIszOhpkD,1.0,0.55,-8.0,0.03,True,,nlp_estimate,2026-08-13
