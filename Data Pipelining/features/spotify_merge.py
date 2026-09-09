@@ -51,6 +51,8 @@ import re
 from pathlib import Path
 
 import pandas as pd
+from dataCollection.helpers.track_cache import fill_from_cache, load_cache
+
 from .paths import DATA_DIR
 
 log = logging.getLogger(__name__)
@@ -128,6 +130,25 @@ def merge_all() -> pd.DataFrame:
     combined = combined.sort_values(["snapshot_date", "region", "rank"]).reset_index(
         drop=True
     )
+
+    # APPLY THE TRACK CACHE HERE, NOT AS A ONE-OFF REPAIR. This file is
+    # regenerated from its sources every run, so a manual fix would be undone
+    # the next time. Doing it at merge time makes the result idempotent:
+    #
+    #   - empty cells are filled — the daily routine now deliberately leaves
+    #     features blank for tracks it has never seen, because Genius 403s
+    #     from CI IP ranges (see daily/spotify_source.py);
+    #   - genre-prior cells are REPLACED where the cache has a lyric-derived
+    #     value, which is what lets a later local `--refresh-weak` propagate
+    #     into history instead of stopping at the cache.
+    cache = load_cache()
+    if not cache.empty:
+        before_null = int(combined[["energy_final", "valence_final"]].isna().sum().sum())
+        combined, filled = fill_from_cache(combined, cache, overwrite_weak=True)
+        log.info(
+            "Track cache applied: %d cell(s) filled or upgraded (%d feature cells "
+            "were empty beforehand)", filled, before_null,
+        )
     return combined
 
 

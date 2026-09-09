@@ -82,10 +82,29 @@ def _lookup_frames(cache: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 
-def fill_from_cache(frame: pd.DataFrame, cache: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+def _strength(series) -> pd.Series:
+    """True where a cache row was estimated WITH lyrics."""
+    return series.isin([True, "True"])
+
+
+def fill_from_cache(
+    frame: pd.DataFrame, cache: pd.DataFrame, overwrite_weak: bool = False
+) -> tuple[pd.DataFrame, int]:
     """
-    Fills empty feature cells from the cache. Returns (frame, n_filled).
-    Never overwrites a cell that already has a value.
+    Fills feature cells from the cache. Returns (frame, n_filled).
+
+    By default only EMPTY cells are filled — an existing value is never
+    disturbed.
+
+    overwrite_weak=True additionally REPLACES values on rows that were
+    estimated without lyrics (lyrics_found False, i.e. coarse genre priors)
+    when the cache now holds a lyric-derived value for that track. Without
+    this the pipeline cannot self-heal: a track that charted before it was
+    ever estimated locally keeps its genre prior forever, because the prior
+    is a value and the default fill skips non-empty cells. Measured
+    2026-09-09 that was 13,088 rows across 116 tracks.
+
+    A weak cache row never overwrites anything — only strong beats weak.
     """
     if cache.empty:
         return frame, 0
@@ -97,22 +116,37 @@ def fill_from_cache(frame: pd.DataFrame, cache: pd.DataFrame) -> tuple[pd.DataFr
     )
     ids = frame["track_id"] if "track_id" in frame.columns else pd.Series(pd.NA, index=frame.index)
 
+    # Which rows are candidates for replacement (weak) and which cache rows
+    # are strong enough to justify it.
+    row_is_weak = (
+        frame["lyrics_found"].isin([False, "False"])
+        if "lyrics_found" in frame.columns
+        else pd.Series(False, index=frame.index)
+    )
+    strong_id = _strength(by_id["lyrics_found"]) if "lyrics_found" in by_id.columns else None
+    strong_text = _strength(by_text["lyrics_found"]) if "lyrics_found" in by_text.columns else None
+    cand_strong = pd.Series(False, index=frame.index)
+    if strong_id is not None:
+        from_id_strong = ids.map(strong_id)
+        from_text_strong = keys.map(strong_text)
+        cand_strong = from_id_strong.where(from_id_strong.notna(), from_text_strong).fillna(False).astype(bool)
+
     filled = 0
     for col in CACHED_COLUMNS:
         if col not in frame.columns:
             frame[col] = pd.NA
-        missing = frame[col].isna()
-        if not missing.any():
-            continue
         # track_id first (unambiguous), then the text key.
         from_id = ids.map(by_id[col]) if col in by_id.columns else pd.Series(pd.NA, index=frame.index)
         from_text = keys.map(by_text[col]) if col in by_text.columns else pd.Series(pd.NA, index=frame.index)
         candidate = from_id.where(from_id.notna(), from_text)
-        applying = missing & candidate.notna()
+
+        target = frame[col].isna()
+        if overwrite_weak:
+            target = target | (row_is_weak & cand_strong)
+        applying = target & candidate.notna()
         frame.loc[applying, col] = candidate[applying]
         filled += int(applying.sum())
     return frame, filled
-
 
 
 class CacheLookup:

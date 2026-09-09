@@ -245,6 +245,7 @@ def collect_top50(
     # the genre-prior fallback the failed lookup would leave behind.
     lookup = CacheLookup()
     cache_hits = 0
+    left_blank = 0
 
     for track in tracks:
         track["snapshot_date"] = dt.date.today().isoformat()
@@ -262,6 +263,16 @@ def collect_top50(
             if from_cache:
                 track.update(from_cache)
                 cache_hits += 1
+
+        # NEVER WRITE A GENRE PRIOR FROM CI. Where lyrics are unreachable a
+        # prior is the best this run could produce, but it is a VALUE, and
+        # features/spotify_merge.py only replaces a value when the cache has
+        # something strictly better. Committing one here would freeze the
+        # coarse estimate into history. Leaving the cells blank instead lets
+        # the merge fill them the moment the track is estimated locally.
+        if not used_real_features and not from_cache and not lookup.lyrics_reachable():
+            left_blank += 1
+            continue
 
         if not used_real_features and not from_cache and (genius_token or lastfm_api_key):
             primary_artist = (track.get("artists") or "").split(",")[0].strip()
@@ -309,8 +320,9 @@ def collect_top50(
 
     if len(lookup):
         log.info(
-            "Track feature cache: %d/%d tracks served from cache (%d needed estimation)",
-            cache_hits, len(tracks), len(tracks) - cache_hits,
+            "Track feature cache: %d/%d served from cache, %d estimated, %d left "
+            "blank for a later local pass",
+            cache_hits, len(tracks), len(tracks) - cache_hits - left_blank, left_blank,
         )
     return tracks
 

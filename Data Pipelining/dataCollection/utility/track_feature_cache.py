@@ -258,6 +258,11 @@ def main():
                         help="Fill a top50-schema CSV's empty feature cells from the cache.")
     parser.add_argument("--estimate", action="store_true",
                         help="Estimate tracks not yet cached (needs API keys).")
+    parser.add_argument("--overwrite-weak", action="store_true",
+                        help="with --apply: also replace genre-prior values "
+                             "where the cache has a lyric-derived one. "
+                             "features/spotify_merge.py already does this when "
+                             "it rebuilds top50_full_history.csv.")
     parser.add_argument("--refresh-weak", action="store_true",
                         help="re-estimate cached entries whose lyrics lookup "
                              "failed (genre priors only). Run this from a "
@@ -270,7 +275,8 @@ def main():
         log.info("Cache saved to %s", CACHE_PATH)
     if args.apply:
         frame = pd.read_csv(args.apply, low_memory=False)
-        frame, filled = fill_from_cache(frame, load_cache())
+        frame, filled = fill_from_cache(frame, load_cache(),
+                                        overwrite_weak=args.overwrite_weak)
         frame.to_csv(args.apply, index=False)
         log.info("Filled %d cell(s) in %s", filled, args.apply)
     # --refresh-weak implies estimation; it selects WHICH rows to estimate,
