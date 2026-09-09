@@ -40,7 +40,7 @@ Setup:
     your .env:
         YOUTUBE_API_KEY=your_key_here
 
-    Run standalone: python -m dataCollection.youtube_source   (from the repo
+    Run standalone: python -m dataCollection.daily.youtube_source   (from the repo
     root — this module uses package-relative imports)
 """
 
@@ -61,8 +61,8 @@ try:
 except ImportError:
     pass
 
-from .sentiment import score_text
-from .paths import DATA_DIR
+from ..helpers.sentiment import score_text
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

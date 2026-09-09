@@ -10,7 +10,7 @@ their overlap.
 WHY THIS IS NEEDED: Google Trends silently changes granularity based on
 the requested range — weekly for ranges up to ~5 years, MONTHLY beyond
 that, and (confirmed live) roughly YEARLY for a ~22-year request.
-dataCollection/sentiment_proxies_source.py therefore uses a rolling 5-year
+dataCollection/daily/sentiment_proxies_source.py therefore uses a rolling 5-year
 window, which caps the live series at ~262 weeks. Asking for 10 years
 directly does not give 520 weekly points; it gives ~120 monthly ones,
 which the 13-week rolling z-score logic would silently misinterpret.
@@ -74,9 +74,9 @@ READ THIS FIRST (the rest):
     should be treated with suspicion.
 
 Usage:
-    python -m dataCollection.trends_stitch_backfill --report       # fetch, stitch, show diagnostics, DON'T write
-    python -m dataCollection.trends_stitch_backfill                # ...and merge into the weekly file
-    python -m dataCollection.trends_stitch_backfill --years-back 15   # three windows instead of two
+    python -m dataCollection.backfills.trends_stitch_backfill --report       # fetch, stitch, show diagnostics, DON'T write
+    python -m dataCollection.backfills.trends_stitch_backfill                # ...and merge into the weekly file
+    python -m dataCollection.backfills.trends_stitch_backfill --years-back 15   # three windows instead of two
 
 Output: merged into data/sentiment_proxies_weekly.csv
 """
@@ -91,8 +91,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .paths import DATA_DIR
-from .sentiment_proxies_source import (
+from ..paths import DATA_DIR
+from ..daily.sentiment_proxies_source import (
     ALL_BASKET_GROUPS,
     BASKET_REQUEST_DELAY_SECONDS,
     COMPUTE_GROUP_FUNCTIONS,

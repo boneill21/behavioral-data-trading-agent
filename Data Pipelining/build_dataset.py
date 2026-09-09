@@ -21,7 +21,7 @@ bolted onto each track row.
 
 EVERYTHING THIS SCRIPT COLLECTS IS FEATURE-SIDE DATA. It is alternative
 data, observable at prediction time. Asset prices — the label side —
-are collected by dataCollection/market_source.py, which is deliberately NOT
+are collected by dataCollection/utility/market_source.py, which is deliberately NOT
 run here; it is manual, since prices are re-pullable at any time while
 a missed day of the sources below is gone forever. (An earlier version of this pipeline did per-artist
 enrichment; it was replaced with this design because per-artist
@@ -37,11 +37,11 @@ Most sources are daily SNAPSHOTS (one dated CSV per day). The
 sentiment-proxies source is different — it's an ongoing weekly TIME
 SERIES, rewritten in full each run rather than appended as a new dated
 file, since "today's snapshot" isn't a meaningful unit for a multi-year
-weekly index. See dataCollection/sentiment_proxies_source.py's docstring for
+weekly index. See dataCollection/daily/sentiment_proxies_source.py's docstring for
 why.
 
 This is the ONLY script that sequences sources. All source modules
-live in the sources/ package (see dataCollection/__init__.py — plain package,
+live in the dataCollection/daily/ package (see its __init__.py — plain package,
 no re-exports) and each exposes:
   - a `fetch_*(limit, ...)` function returning a list[dict]
   - a `save_to_csv(items, output_dir)` function writing that source's
@@ -73,7 +73,7 @@ Source modules (all under sources/):
                                   spotify_source.py, not run directly
 
 Setup:
-    Same as dataCollection/spotify_source.py, plus:
+    Same as dataCollection/daily/spotify_source.py, plus:
         pip install vaderSentiment pytrends pandas
     Get free API keys and add to your .env:
         APITUBE_API_KEY=...        https://apitube.io
@@ -83,7 +83,7 @@ Setup:
     python build_dataset.py   (run from "Data Pipelining/")
 
 Output (all in data/):
-    top50_YYYY-MM-DD.csv               (from dataCollection/spotify_source.py, daily)
+    top50_YYYY-MM-DD.csv               (from dataCollection/daily/spotify_source.py, daily)
     trends_top_YYYY-MM-DD.csv          (daily)
     news_top_YYYY-MM-DD.csv            (daily)
     finance_news_top_YYYY-MM-DD.csv    (daily)
@@ -100,7 +100,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from dataCollection import (
+from dataCollection.daily import (
     finance_news_source,
     news_source,
     sentiment_proxies_source,

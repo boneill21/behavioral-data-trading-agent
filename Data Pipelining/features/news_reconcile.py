@@ -8,16 +8,16 @@ date-joinable table. They come from three different collectors and are
 NEVER blended into a single score:
 
   gdelt_bq_*     daily tone/volume from the gdelt-bq BigQuery public
-                 dataset (dataCollection/gdelt_bq_backfill.py). The best of
+                 dataset (dataCollection/backfills/gdelt_bq_backfill.py). The best of
                  the four: uniform daily coverage 2015-02 to present.
   gdelt_*        daily tone/volume from GDELT's DOC API
-                 (dataCollection/news_backfill.py). LEGACY — kept because it
+                 (now dataCollection/backfills/gdelt_bq_backfill.py). LEGACY — kept because it
                  exists, but it is a `sourcecountry:US` slice with real
                  multi-year holes (avg_tone is entirely absent for 2023
                  and 2024) caused by rate limiting so severe the
                  endpoint is effectively unusable for backfilling.
   vader_hist_*   weekly VADER-scored GDELT article titles
-                 (dataCollection/news_vader_backfill.py), broadcast across
+                 (dataCollection/backfills/news_vader_backfill.py), broadcast across
                  each week's 7 days.
   vader_*        the live daily VADER-scored top-headline aggregate
                  (data/features/news_daily.csv, via daily_aggregates.py).
@@ -55,7 +55,7 @@ vader_negative_share, vader_positive_share. Rewritten in full each run.
 
 Setup:
     pip install pandas   (already a dependency)
-    Run dataCollection/news_backfill.py and features/daily_aggregates.py
+    Run dataCollection/backfills/gdelt_bq_backfill.py and features/daily_aggregates.py
     first (this script just joins their outputs).
 
     Run standalone (from "Data Pipelining/"): python -m features.news_reconcile
@@ -96,7 +96,7 @@ VADER_HIST_RENAME = {
 
 def _load_vader_historical() -> pd.DataFrame | None:
     """
-    Loads dataCollection/news_vader_backfill.py's WEEKLY output and spreads
+    Loads dataCollection/backfills/news_vader_backfill.py's WEEKLY output and spreads
     each week's value across the 7 days that week covers.
 
     KEPT AS SEPARATE `vader_hist_*` COLUMNS, NOT BLENDED into the live
@@ -117,7 +117,7 @@ def _load_vader_historical() -> pd.DataFrame | None:
     """
     if not VADER_HIST_PATH.exists():
         log.warning(
-            "%s not found — run `python -m dataCollection.news_vader_backfill` to "
+            "%s not found — run `python -m dataCollection.backfills.news_vader_backfill` to "
             "add historical VADER news sentiment (the live vader_* columns "
             "only start when daily collection began).", VADER_HIST_PATH,
         )
@@ -154,7 +154,7 @@ def reconcile() -> pd.DataFrame:
             columns={
                 "avg_tone": "gdelt_avg_tone",
                 "volume_pct": "gdelt_volume_pct",
-                # From dataCollection/gdelt_bq_backfill.py. Deliberately NOT
+                # From dataCollection/backfills/gdelt_bq_backfill.py. Deliberately NOT
                 # merged into gdelt_avg_tone: the DOC API series is tone
                 # for a `sourcecountry:US` query, while the BigQuery
                 # series is tone across everything GDELT monitored that
@@ -172,7 +172,9 @@ def reconcile() -> pd.DataFrame:
         frames.append(gdelt_wide)
         log.info("Loaded %d GDELT historical days from %s", len(gdelt_wide), GDELT_PATH)
     else:
-        log.warning("%s not found — run dataCollection/news_backfill.py first.", GDELT_PATH)
+        log.warning("%s not found — run "
+                    "`python -m dataCollection.backfills.gdelt_bq_backfill` first.",
+                    GDELT_PATH)
 
     if VADER_PATH.exists():
         vader = pd.read_csv(VADER_PATH)

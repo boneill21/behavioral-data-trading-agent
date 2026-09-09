@@ -74,7 +74,7 @@ Output: data/labels_confidence_weekly.csv
     week_ending, confidence_score, trading_days, ret_<TICKER> x6
 
 Setup:
-    Run `python -m dataCollection.market_source` first.
+    Run `python -m dataCollection.utility.market_source` first.
     Run standalone (from "Data Pipelining/"): python -m labels.confidence_axis
 """
 
@@ -121,7 +121,7 @@ def build_confidence_axis() -> pd.DataFrame:
     if missing:
         raise ValueError(
             f"Ladder tickers missing from data/market_prices_daily.csv: {missing} — "
-            "re-run `python -m dataCollection.market_source`"
+            "re-run `python -m dataCollection.utility.market_source`"
         )
 
     returns = to_weekly_returns(daily)[LADDER_TICKERS]

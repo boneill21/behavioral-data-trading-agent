@@ -7,7 +7,7 @@ top50 schema, so years of chart history that predate (and post-date)
 this project's own collection can be used as features.
 
 WHY THIS EXISTS: live collection only began 2026-07, and the
-third-party CSV already ingested by dataCollection/spotify_backfill.py covers
+third-party CSV already ingested by dataCollection/backfills/spotify_backfill.py covers
 only 2023-05..2024-11 — leaving Spotify at 77 of 1,185 weeks in the
 feature matrix, with a permanent ~20-month hole. This module closes
 almost all of it: 2017-01 to 2026-05, ~171,700 US top-50 rows across
@@ -37,7 +37,7 @@ READ THIS FIRST:
   - NO AUDIO FEATURES ARE PRODUCED. energy/valence/danceability/
     loudness (and popularity/album_name) are left empty: the source has
     no audio data, and this project's own values come from
-    dataCollection/feature_estimation.py's lyrics/genre NLP, which costs
+    dataCollection/helpers/feature_estimation.py's lyrics/genre NLP, which costs
     minutes PER TRACK and routinely hangs (see spotify_backfill.py's
     docstring on why it needs a hard wall-clock deadline per track).
     Running it over the ~10k unique tracks here would take days.
@@ -63,7 +63,7 @@ Setup:
         kaggle datasets download -f charts_songs_daily.csv \\
             -p /tmp/dl gonzalopezgil/spotify-charts-daily-updated
 
-    python -m dataCollection.kaggle_charts_ingest --input /tmp/dl/charts_songs_daily.csv
+    python -m dataCollection.backfills.kaggle_charts_ingest --input /tmp/dl/charts_songs_daily.csv
 
 Output: data/top50_kaggle_ingested.csv
 """
@@ -76,7 +76,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
-from .paths import DATA_DIR
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

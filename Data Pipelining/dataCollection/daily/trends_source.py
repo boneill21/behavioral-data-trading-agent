@@ -37,7 +37,7 @@ Setup:
     pip install requests   (already a dependency)
     No API key needed — this hits a public, unauthenticated feed.
 
-    Run standalone: python -m dataCollection.trends_source   (from the repo
+    Run standalone: python -m dataCollection.daily.trends_source   (from the repo
     root — this module uses package-relative imports)
 """
 
@@ -52,8 +52,8 @@ from pathlib import Path
 
 import requests
 
-from .sentiment import score_text
-from .paths import DATA_DIR
+from ..helpers.sentiment import score_text
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

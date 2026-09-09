@@ -111,7 +111,7 @@ Setup:
     pip install yfinance   (already a dependency)
     No API key needed.
 
-    Run standalone (from "Data Pipelining/"): python -m dataCollection.market_source
+    Run standalone (from "Data Pipelining/"): python -m dataCollection.utility.market_source
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ from pathlib import Path
 
 import pandas as pd
 import yfinance as yf
-from .paths import DATA_DIR
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

@@ -59,7 +59,7 @@ Setup:
     Copy .env.example to .env and fill in your keys:
         cp .env.example .env
 
-    python -m dataCollection.spotify_source   (run from "Data Pipelining/" — this
+    python -m dataCollection.daily.spotify_source   (run from "Data Pipelining/" — this
     module uses package-relative imports, so `python spotify_source.py`
     from inside dataCollection/ will fail with an ImportError)
 
@@ -89,14 +89,14 @@ except ImportError:
 
 import base64
 
-from .chart_source import (
+from ..helpers.chart_source import (
     KWORB_GLOBAL_DAILY_URL,
     KWORB_US_DAILY_URL,
     enrich_with_spotify_metadata,
     fetch_daily_top_n,
 )
-from .feature_estimation import EstimationCache, estimate_features
-from .paths import DATA_DIR
+from ..helpers.feature_estimation import EstimationCache, estimate_features
+from ..paths import DATA_DIR
 
 logging.basicConfig(
     level=logging.INFO,

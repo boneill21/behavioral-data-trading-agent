@@ -69,10 +69,10 @@ READ THIS FIRST:
     the era-bias difference is small (mean |yearly mean| 0.414 vs
     0.379) while a 3-year window risks absorbing a genuine multi-year
     regime toward zero, and 5 years matches the rolling window
-    dataCollection/sentiment_proxies_source.py already uses.
+    dataCollection/daily/sentiment_proxies_source.py already uses.
   - STILL POINT-IN-TIME. Week t is normalized using only weeks up to
     and including t — the same normalization-leakage rule
-    dataCollection/trends_backfill.py documents. The one deliberate ex-post
+    dataCollection/backfills/trends_backfill.py documents. The one deliberate ex-post
     step in this pipeline is the QUANTILE THRESHOLD in
     build_regime_labels.py, which defines the regime taxonomy over the
     study period; it is not a licence to leak here.
@@ -86,7 +86,7 @@ Output: data/labels_control_weekly.csv
   (skew_mean/skew_days are DIAGNOSTIC ONLY — not part of control_score.)
 
 Setup:
-    Run `python -m dataCollection.market_source` first.
+    Run `python -m dataCollection.utility.market_source` first.
     Run standalone (from "Data Pipelining/"): python -m labels.control_axis
 """
 

@@ -3,11 +3,11 @@ News VADER Backfill: Historical GDELT Article Titles, VADER-Scored
 ------------------------------------------------------------------------
 
 One-time (or occasional) HISTORICAL backfill for a VADER-scored news
-signal to sit alongside news_backfill.py's tone/volume timeline —
+signal to sit alongside the GDELT tone/volume timeline —
 that script pulls GDELT's own pre-aggregated daily tone score (a
 different instrument, different scale), while this one pulls actual
 article TITLES via GDELT's `mode=artlist` and scores them with the
-same VADER lexicon used by the live pipeline (dataCollection/sentiment.py),
+same VADER lexicon used by the live pipeline (dataCollection/helpers/sentiment.py),
 so this is directly comparable to data/features/news_daily.csv's
 vader_* columns rather than being a third, incomparable metric.
 
@@ -20,14 +20,14 @@ READ THIS FIRST:
   - `mode=artlist` returns actual article rows (title, url, domain,
     seendate) instead of a pre-aggregated score — that's the whole
     point (lets us VADER-score title text ourselves) but it caps at
-    250 records PER REQUEST, so unlike news_backfill.py's one-
+    250 records PER REQUEST, so unlike the old DOC-API collector's one-
     request-per-YEAR chunking, this needs much finer-grained (weekly)
     requests to get a meaningful daily-headline-count sample per
     period — roughly 52x more requests per year of coverage than the
     tone/volume backfill.
   - GRANULARITY IS WEEKLY, NOT DAILY, ON PURPOSE — a deliberate
     scope-reduction given GDELT's already-documented severe rate
-    limiting (see news_backfill.py's docstring: 429s persisting 10+
+    limiting (that collector saw 429s persisting 10+
     minutes regardless of spacing). Daily resolution would mean ~365
     requests/year; weekly cuts that to ~52/year, at the cost of
     resolution — consistent with this project's general policy of
@@ -75,7 +75,7 @@ Setup:
     pip install requests pandas vaderSentiment   (already dependencies)
     No API key needed — GDELT's DOC API is public/unauthenticated.
 
-    Run standalone (from "Data Pipelining/"): python -m dataCollection.news_vader_backfill
+    Run standalone (from "Data Pipelining/"): python -m dataCollection.backfills.news_vader_backfill
     Optional: --start YYYY-MM-DD --end YYYY-MM-DD
 """
 
@@ -92,8 +92,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from .sentiment import score_text
-from .paths import DATA_DIR
+from ..helpers.sentiment import score_text
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

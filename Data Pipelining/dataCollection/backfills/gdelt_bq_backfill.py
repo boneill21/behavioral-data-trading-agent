@@ -4,7 +4,8 @@ GDELT BigQuery Backfill: Daily News Tone Without the DOC API
 
 Pulls daily average news tone and article volume straight from the
 `gdelt-bq.gdeltv2.gkg_partitioned` public BigQuery dataset, as an
-alternative to dataCollection/news_backfill.py's DOC API scraping.
+alternative to the DOC-API scraping this replaced (news_backfill.py,
+removed once this module superseded it).
 
 WHY THIS EXISTS: the GDELT DOC API rate-limits this project into
 uselessness. Measured 2026-08-12: a single year-chunk burned ~10
@@ -19,7 +20,7 @@ the bulk datasets instead. That is what this module does: one SQL
 query replaces thousands of throttled HTTP requests, and there is no
 rate limit to work around.
 
->>> READ THIS FIRST — THIS IS NOT THE SAME INSTRUMENT AS news_backfill.py <<<
+>>> READ THIS FIRST — NOT THE SAME INSTRUMENT AS THE OLD DOC-API TONE <<<
   The DOC API's `timelinetone` mode returns tone for a keyword query
   (this project used `sourcecountry:US`). The GKG table has no
   equivalent source-country column, so this module aggregates tone
@@ -43,7 +44,7 @@ rate limit to work around.
   has run, prefer `gdelt_bq_avg_tone` and treat the DOC API columns as
   legacy.
 
-WHAT IT DOES NOT REPLACE: dataCollection/news_vader_backfill.py. That module
+WHAT IT DOES NOT REPLACE: dataCollection/backfills/news_vader_backfill.py. That module
 scores article TITLES with VADER so the historical signal is directly
 comparable to the live pipeline's VADER columns. The GKG table has no
 article titles (it has URLs, themes, and GDELT's own tone), so VADER
@@ -84,14 +85,13 @@ for you):
      attributed to some project of yours.)
 
 Usage:
-    python -m dataCollection.gdelt_bq_backfill --dry-run          # estimate only, no quota used
-    python -m dataCollection.gdelt_bq_backfill                    # run it
-    python -m dataCollection.gdelt_bq_backfill --start 2021-08-01 --end 2026-08-13
+    python -m dataCollection.backfills.gdelt_bq_backfill --dry-run          # estimate only, no quota used
+    python -m dataCollection.backfills.gdelt_bq_backfill                    # run it
+    python -m dataCollection.backfills.gdelt_bq_backfill --start 2021-08-01 --end 2026-08-13
 
 Output: merged into data/news_historical_daily.csv under the
-`avg_tone_bq` / `volume_bq` metric names, reusing
-news_backfill.save_to_csv()'s merge-don't-overwrite writer so a
-partial run can never destroy existing history.
+`avg_tone_bq` / `volume_bq` metric names, via the merge-don't-overwrite
+writer below, so a partial run can never destroy existing history.
 """
 
 from __future__ import annotations
@@ -104,7 +104,9 @@ import sys
 
 import pandas as pd
 
-from .news_backfill import save_to_csv
+from pathlib import Path
+
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 
@@ -241,6 +243,73 @@ def backfill(
     )
     volume["metric"] = "volume_bq"
     return pd.concat([tone, volume], ignore_index=True)[["date", "metric", "value"]]
+
+
+def save_to_csv(df: pd.DataFrame, output_dir: str | Path = DATA_DIR) -> Path:
+    """
+    Writes the long (date, metric, value) table, MERGING with whatever is
+    already on disk rather than overwriting it.
+
+    WHY THIS MERGES: a run routinely comes back with only some of its year
+    chunks — BigQuery can be capped by --max-gb, and the DOC-API collector
+    this replaced was rate-limited hard enough that 429s persisted for 10+
+    minutes. Because this file used to be rewritten in full, a partly
+    successful re-run would REPLACE years of previously-fetched history
+    with whatever the current run happened to get, so re-running to fill
+    one gap could destroy six good years. That exact failure mode has
+    already cost this project data twice.
+
+    Merge semantics: keyed on (date, metric), a freshly-fetched value wins
+    over a stored one — so re-running still repairs or updates anything
+    already present — and any (date, metric) this run did not return keeps
+    its stored value. A run that collected nothing is refused outright.
+
+    Previously lived in dataCollection/news_backfill.py, which was removed
+    once BigQuery superseded its DOC-API scraping; this was the only part
+    of that module still in use.
+    """
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    out_path = Path(output_dir) / "news_historical_daily.csv"
+
+    if df.empty:
+        log.error(
+            "Refusing to write %s: this run collected no rows and writing "
+            "it would destroy existing history. File left untouched.",
+            out_path,
+        )
+        return out_path
+
+    combined = df
+    if out_path.exists():
+        try:
+            stored = pd.read_csv(out_path)
+            stored["date"] = stored["date"].astype(str)
+            before = len(stored)
+            # Fresh rows last so drop_duplicates(keep="last") prefers them.
+            combined = pd.concat([stored, df], ignore_index=True)
+            combined = combined.drop_duplicates(subset=["date", "metric"], keep="last")
+            log.info(
+                "Merged with existing file: %d stored rows + %d fetched -> %d "
+                "(%d preserved from disk)",
+                before, len(df), len(combined), len(combined) - len(df),
+            )
+        except Exception as exc:                                  # noqa: BLE001
+            # REFUSE, don't fall back to writing this run's rows alone. The
+            # inherited version did exactly that, which silently discarded
+            # every stored row the moment a read failed — the same
+            # destructive fallback that had to be removed from
+            # sentiment_proxies_source.py after it wiped 259 weeks.
+            log.error(
+                "Could not merge with existing %s (%s: %s). REFUSING to write, "
+                "because writing this run's %d rows alone would discard the "
+                "stored history. File left untouched.",
+                out_path, type(exc).__name__, exc, len(df),
+            )
+            return out_path
+
+    combined = combined.sort_values(["metric", "date"])
+    combined.to_csv(out_path, index=False)
+    return out_path
 
 
 def main():

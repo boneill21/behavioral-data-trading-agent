@@ -38,7 +38,7 @@ Output: data/top50_full_history.csv — one consolidated file, sorted by
 
 Setup:
     pip install pandas   (already a dependency)
-    Run dataCollection/spotify_backfill.py at least once first (needs
+    Run dataCollection/backfills/spotify_backfill.py at least once first (needs
     data/top50_historical_ingested.csv to exist).
 
     Run standalone (from "Data Pipelining/"): python -m features.spotify_merge
@@ -71,7 +71,7 @@ def merge_all() -> pd.DataFrame:
         log.info("Loaded %d historical rows from %s", len(hist), HISTORICAL_PATH)
     else:
         log.warning(
-            "%s not found — run `python -m dataCollection.spotify_backfill` first if "
+            "%s not found — run `python -m dataCollection.backfills.spotify_backfill` first if "
             "you want historical rows included.",
             HISTORICAL_PATH,
         )

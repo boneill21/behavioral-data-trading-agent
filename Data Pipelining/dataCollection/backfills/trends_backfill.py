@@ -61,7 +61,7 @@ date, interest.
 Setup:
     pip install trendspy pandas
 
-    Run standalone: python -m dataCollection.trends_backfill   (from the repo
+    Run standalone: python -m dataCollection.backfills.trends_backfill   (from the repo
     root — this module uses package-relative imports)
 """
 
@@ -74,8 +74,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .sentiment_proxies_source import ALL_BASKET_GROUPS
-from .paths import DATA_DIR
+from ..daily.sentiment_proxies_source import ALL_BASKET_GROUPS
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

@@ -101,7 +101,7 @@ format as the rest of this project's output.
 Setup:
     pip install pytrends pandas
 
-    Run standalone: python -m dataCollection.sentiment_proxies_source   (from
+    Run standalone: python -m dataCollection.daily.sentiment_proxies_source   (from
     "Data Pipelining/")
 """
 
@@ -113,7 +113,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
-from .paths import DATA_DIR
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

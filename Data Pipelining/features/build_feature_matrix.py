@@ -55,7 +55,8 @@ READ THIS FIRST:
   - GDELT (`gdelt_avg_tone`/`gdelt_volume_pct`, from
     news_reconciled_daily.csv) IS NOT FORWARD-FILLED AT ALL — it's
     already daily-native. Its real multi-year gaps (avg_tone is
-    missing 2015/2016/2023/2024 — see news_backfill.py's docstring)
+    missing 2015/2016/2023/2024 — the old DOC-API collector was rate-limited
+    into partial coverage, which is why BigQuery replaced it)
     are left as true NaN on purpose; forward-filling a multi-year gap
     would fabricate a year of fake tone data.
   - TRENDS SPLICING: the live sentiment_proxies_weekly.csv (weekly,
@@ -139,7 +140,7 @@ NEWS_RECONCILED_PATH = DATA_DIR / "news_reconciled_daily.csv"
 GDELT_COLUMNS = [
     "gdelt_avg_tone",
     "gdelt_volume_pct",
-    # From BigQuery (dataCollection/gdelt_bq_backfill.py) — a separate,
+    # From BigQuery (dataCollection/backfills/gdelt_bq_backfill.py) — a separate,
     # more complete tone series; see news_reconcile.py on why it is
     # not blended into gdelt_avg_tone. Like the others here it is
     # daily-native and so is never forward-filled.
@@ -154,7 +155,7 @@ VADER_COLUMNS = [
     "vader_positive_share",
 ]
 
-# From dataCollection/news_vader_backfill.py via features/news_reconcile.py.
+# From dataCollection/backfills/news_vader_backfill.py via features/news_reconcile.py.
 # Kept SEPARATE from VADER_COLUMNS (never blended) — same lexicon, very
 # different sampling: the live columns score ~50 APITube headlines per
 # day, these score up to 250 GDELT article titles per week. They are also

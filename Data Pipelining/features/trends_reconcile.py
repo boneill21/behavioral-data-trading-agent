@@ -71,7 +71,7 @@ Rewritten in full each run.
 
 Setup:
     pip install pandas   (already a dependency)
-    Run dataCollection/trends_backfill.py at least once first (needs
+    Run dataCollection/backfills/trends_backfill.py at least once first (needs
     data/trends_historical_raw.csv to exist).
 
     Run standalone (from "Data Pipelining/"): python -m features.trends_reconcile
@@ -85,7 +85,7 @@ from pathlib import Path
 import pandas as pd
 
 from .paths import DATA_DIR
-from dataCollection.sentiment_proxies_source import (
+from dataCollection.daily.sentiment_proxies_source import (
     ALL_BASKET_GROUPS,
     COMPUTE_GROUP_FUNCTIONS,
     compute_composites,
@@ -148,7 +148,7 @@ def zscore_and_pivot(monthly: pd.DataFrame, keywords: list[str]) -> pd.DataFrame
 def reconcile() -> pd.DataFrame:
     if not RAW_PATH.exists():
         log.warning(
-            "%s not found — run `python -m dataCollection.trends_backfill` first.", RAW_PATH
+            "%s not found — run `python -m dataCollection.backfills.trends_backfill` first.", RAW_PATH
         )
         return pd.DataFrame()
 

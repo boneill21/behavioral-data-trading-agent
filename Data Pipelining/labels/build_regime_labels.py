@@ -84,7 +84,7 @@ Output: data/regime_labels_weekly.csv
     label_trading_days
 
 Setup:
-    Run `python -m dataCollection.market_source` first.
+    Run `python -m dataCollection.utility.market_source` first.
     Run standalone (from "Data Pipelining/"): python -m labels.build_regime_labels
     (runs both axis modules internally — no need to run them separately)
 """

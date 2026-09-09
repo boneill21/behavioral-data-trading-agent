@@ -12,9 +12,9 @@ unique (track, artist) pairs — a factor of 32.7. Songs also chart for
 months and recur across years, so the same handful of tracks reappears
 constantly.
 
-dataCollection/feature_estimation.py already has an EstimationCache, but it is
+dataCollection/helpers/feature_estimation.py already has an EstimationCache, but it is
 IN-MEMORY AND PER-RUN: it stops one 50-track batch from looking up the
-same artist twice, then is discarded. dataCollection/spotify_backfill.py goes
+same artist twice, then is discarded. dataCollection/backfills/spotify_backfill.py goes
 further and estimates once per unique (track, artist) pair within one
 file, checkpointing as it goes — but that checkpoint belongs to that
 one backfill of that one file. Nothing carried a measured song from one
@@ -53,10 +53,10 @@ READ THIS FIRST:
     at least one measured track from 77 to 467.
 
 Usage:
-    python -m dataCollection.track_feature_cache --status
-    python -m dataCollection.track_feature_cache --seed
-    python -m dataCollection.track_feature_cache --apply data/top50_kaggle_ingested.csv
-    python -m dataCollection.track_feature_cache --estimate --limit 200   # needs API keys
+    python -m dataCollection.utility.track_feature_cache --status
+    python -m dataCollection.utility.track_feature_cache --seed
+    python -m dataCollection.utility.track_feature_cache --apply data/top50_kaggle_ingested.csv
+    python -m dataCollection.utility.track_feature_cache --estimate --limit 200   # needs API keys
 
 Output: data/track_features_cache.csv
 """
@@ -70,7 +70,7 @@ import os
 from pathlib import Path
 
 import pandas as pd
-from .paths import DATA_DIR
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 
@@ -213,7 +213,7 @@ def estimate_missing(limit: int | None, delay: float = 0.5) -> pd.DataFrame:
     """
     from dotenv import load_dotenv
 
-    from .feature_estimation import EstimationCache, estimate_features
+    from ..helpers.feature_estimation import EstimationCache, estimate_features
 
     # Same pattern as spotify_source.py / spotify_backfill.py — the keys
     # live in .env, which nothing loads implicitly.

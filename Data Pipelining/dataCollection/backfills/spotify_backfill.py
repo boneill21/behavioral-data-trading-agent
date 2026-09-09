@@ -108,7 +108,7 @@ Setup:
 
     Run standalone (from "Data Pipelining/" — this module uses
     package-relative imports):
-        python -m dataCollection.spotify_backfill --input spotify-streaming-top-50-usa.csv --region US
+        python -m dataCollection.backfills.spotify_backfill --input spotify-streaming-top-50-usa.csv --region US
 """
 
 from __future__ import annotations
@@ -131,9 +131,9 @@ try:
 except ImportError:
     pass
 
-from .feature_estimation import EstimationCache, estimate_features
-from .spotify_source import get_access_token
-from .paths import DATA_DIR
+from ..helpers.feature_estimation import EstimationCache, estimate_features
+from ..daily.spotify_source import get_access_token
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 

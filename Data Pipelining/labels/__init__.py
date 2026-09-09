@@ -32,6 +32,6 @@ Modules:
                             and thresholds -> the final regime label
 
 Run order (from "Data Pipelining/"):
-    python -m dataCollection.market_source          # pull prices first
+    python -m dataCollection.utility.market_source          # pull prices first
     python -m labels.build_regime_labels     # runs both axes internally
 """

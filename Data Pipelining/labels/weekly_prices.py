@@ -21,7 +21,7 @@ READ THIS FIRST:
     for BTC-USD automatically: BTC trades every day, so the last
     observation in a Sat->Fri bucket IS the Friday close, which is
     exactly the equity-calendar alignment the confidence axis needs
-    (see dataCollection/market_source.py on why raw weekend rows are kept).
+    (see dataCollection/utility/market_source.py on why raw weekend rows are kept).
     The resulting Friday is then relabelled to that week's Sunday
     (+2 days) so the index joins EXACTLY against the feature matrix's
     weekly index. Doing this in one shared place is the point of this
@@ -66,7 +66,7 @@ def load_daily_prices(group: str | None = None) -> pd.DataFrame:
     (index=date, columns=ticker)."""
     if not MARKET_PRICES_PATH.exists():
         raise FileNotFoundError(
-            f"{MARKET_PRICES_PATH} not found — run `python -m dataCollection.market_source` first"
+            f"{MARKET_PRICES_PATH} not found — run `python -m dataCollection.utility.market_source` first"
         )
     frame = pd.read_csv(MARKET_PRICES_PATH, parse_dates=["date"])
     if group is not None:

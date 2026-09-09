@@ -40,7 +40,7 @@ Setup:
     Get a free API key at https://www.marketaux.com, then add to your .env:
         MARKETAUX_API_KEY=your_key_here
 
-    Run standalone: python -m dataCollection.finance_news_source   (from
+    Run standalone: python -m dataCollection.daily.finance_news_source   (from
     "Data Pipelining/" — this module uses package-relative imports)
 """
 
@@ -61,8 +61,8 @@ try:
 except ImportError:
     pass
 
-from .sentiment import score_text
-from .paths import DATA_DIR
+from ..helpers.sentiment import score_text
+from ..paths import DATA_DIR
 
 log = logging.getLogger(__name__)
 
