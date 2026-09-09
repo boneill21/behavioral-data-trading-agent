@@ -96,6 +96,7 @@ from ..helpers.chart_source import (
     fetch_daily_top_n,
 )
 from ..helpers.feature_estimation import EstimationCache, estimate_features
+from ..helpers.track_cache import CacheLookup
 from ..paths import DATA_DIR
 
 logging.basicConfig(
@@ -237,6 +238,14 @@ def collect_top50(
 
     cache = EstimationCache()
 
+    # PERSISTENT CACHE FIRST, NETWORK SECOND. A song charting for months is
+    # the same song every day, and Genius 403s every request from CI IP
+    # ranges (Cloudflare bot-protection — see helpers/feature_estimation.py).
+    # Reusing a locally-estimated row is both free and strictly better than
+    # the genre-prior fallback the failed lookup would leave behind.
+    lookup = CacheLookup()
+    cache_hits = 0
+
     for track in tracks:
         track["snapshot_date"] = dt.date.today().isoformat()
 
@@ -245,7 +254,16 @@ def collect_top50(
             track[col] = feat.get(col)
         track["audio_features_source"] = "spotify_api" if feat else None
 
-        if not used_real_features and (genius_token or lastfm_api_key):
+        from_cache = None
+        if not used_real_features:
+            from_cache = lookup.get(
+                track.get("track_id"), track.get("track_name"), track.get("artists")
+            )
+            if from_cache:
+                track.update(from_cache)
+                cache_hits += 1
+
+        if not used_real_features and not from_cache and (genius_token or lastfm_api_key):
             primary_artist = (track.get("artists") or "").split(",")[0].strip()
             log.info(
                 "Estimating features for '%s' by %s (rank %s)",
@@ -269,6 +287,13 @@ def collect_top50(
         # into one "final" value (plain average of whichever are present) —
         # a model shouldn't have to learn to combine 2-3 sparse, overlapping
         # columns for the same underlying concept itself.
+        #
+        # SKIPPED ON A CACHE HIT: the cache stores the already-consolidated
+        # *_final values, and their inputs are absent on this run, so
+        # recomputing would overwrite good cached numbers with None.
+        if from_cache:
+            continue
+
         track["energy_final"] = _coalesce_mean(
             track.get("energy"), track.get("energy_est"), track.get("energy_prior")
         )
@@ -282,6 +307,11 @@ def collect_top50(
             track.get("valence"), track.get("valence_est"), track.get("valence_prior")
         )
 
+    if len(lookup):
+        log.info(
+            "Track feature cache: %d/%d tracks served from cache (%d needed estimation)",
+            cache_hits, len(tracks), len(tracks) - cache_hits,
+        )
     return tracks
 
 

@@ -75,54 +75,24 @@ from ..paths import DATA_DIR
 log = logging.getLogger(__name__)
 
 
-CACHE_PATH = DATA_DIR / "track_features_cache.csv"
+# Read-side primitives (paths, columns, text_key, load/save, fill_from_cache)
+# live in helpers/track_cache.py so the daily routine can use them without
+# importing this CLI. Re-exported here so existing call sites keep working.
+from ..helpers.track_cache import (  # noqa: F401
+    CACHE_COLUMNS,
+    CACHED_COLUMNS,
+    CACHE_PATH,
+    PRESENCE_COLUMN,
+    CacheLookup,
+    _lookup_frames,
+    fill_from_cache,
+    fill_from_cache,
+    load_cache,
+    save_cache,
+    text_key,
+)
+
 FULL_HISTORY_PATH = DATA_DIR / "top50_full_history.csv"
-
-# The consolidated outcome columns downstream code reads.
-CACHED_COLUMNS = [
-    "energy_final",
-    "danceability_final",
-    "loudness_final",
-    "valence_final",
-    "lyrics_found",
-    "genre_tags",
-    "audio_features_source",
-]
-CACHE_COLUMNS = ["text_key", "track_id", *CACHED_COLUMNS, "estimated_at"]
-
-# A row counts as measured if this is present.
-PRESENCE_COLUMN = "energy_final"
-
-
-def text_key(track_name: object, artist: object) -> str:
-    """Normalized artist::title key — the fallback when track_id is
-    absent. Lowercased and stripped so casing/whitespace noise still
-    matches."""
-    return f"{str(artist).strip().lower()}::{str(track_name).strip().lower()}"
-
-
-def load_cache() -> pd.DataFrame:
-    if not CACHE_PATH.exists():
-        return pd.DataFrame(columns=CACHE_COLUMNS)
-    frame = pd.read_csv(CACHE_PATH)
-    for col in CACHE_COLUMNS:
-        if col not in frame.columns:
-            frame[col] = pd.NA
-    return frame[CACHE_COLUMNS]
-
-
-def save_cache(cache: pd.DataFrame) -> Path:
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    cache = cache.drop_duplicates(subset=["text_key"], keep="last")
-    cache.sort_values("text_key").to_csv(CACHE_PATH, index=False)
-    return CACHE_PATH
-
-
-def _lookup_frames(cache: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(by_track_id, by_text_key) lookup tables, each de-duplicated."""
-    by_id = cache[cache.track_id.notna()].drop_duplicates("track_id").set_index("track_id")
-    by_text = cache.drop_duplicates("text_key").set_index("text_key")
-    return by_id, by_text
 
 
 def seed_from_history(path: Path = FULL_HISTORY_PATH) -> pd.DataFrame:
@@ -160,38 +130,6 @@ def seed_from_history(path: Path = FULL_HISTORY_PATH) -> pd.DataFrame:
     return combined
 
 
-def fill_from_cache(frame: pd.DataFrame, cache: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """
-    Fills empty feature cells from the cache. Returns (frame, n_filled).
-    Never overwrites a cell that already has a value.
-    """
-    if cache.empty:
-        return frame, 0
-    by_id, by_text = _lookup_frames(cache)
-
-    keys = pd.Series(
-        [text_key(t, a) for t, a in zip(frame.get("track_name"), frame.get("artists"))],
-        index=frame.index,
-    )
-    ids = frame["track_id"] if "track_id" in frame.columns else pd.Series(pd.NA, index=frame.index)
-
-    filled = 0
-    for col in CACHED_COLUMNS:
-        if col not in frame.columns:
-            frame[col] = pd.NA
-        missing = frame[col].isna()
-        if not missing.any():
-            continue
-        # track_id first (unambiguous), then the text key.
-        from_id = ids.map(by_id[col]) if col in by_id.columns else pd.Series(pd.NA, index=frame.index)
-        from_text = keys.map(by_text[col]) if col in by_text.columns else pd.Series(pd.NA, index=frame.index)
-        candidate = from_id.where(from_id.notna(), from_text)
-        applying = missing & candidate.notna()
-        frame.loc[applying, col] = candidate[applying]
-        filled += int(applying.sum())
-    return frame, filled
-
-
 def missing_tracks(path: Path = FULL_HISTORY_PATH, cache: pd.DataFrame | None = None) -> pd.DataFrame:
     """Unique (track, artist) pairs with no features and no cache entry
     — i.e. the genuine remaining estimation workload."""
@@ -205,7 +143,31 @@ def missing_tracks(path: Path = FULL_HISTORY_PATH, cache: pd.DataFrame | None = 
     ]
 
 
-def estimate_missing(limit: int | None, delay: float = 0.5) -> pd.DataFrame:
+def weak_tracks(cache: pd.DataFrame | None = None) -> pd.DataFrame:
+    """
+    Cached entries estimated WITHOUT lyrics — genre priors only.
+
+    missing_tracks() filters on PRESENCE_COLUMN, so an entry that has an
+    energy_final counts as done even when its lyrics fetch failed and every
+    value came from a coarse genre prior. Those rows are invisible to
+    --estimate and would keep their weak values forever.
+
+    This matters because the failures cluster: all 201 such entries came from
+    one batch on 2026-08-13, and 83 of them are on the current chart, so the
+    tracks the daily routine looks up most often are exactly the ones the
+    cache serves worst.
+    """
+    cache = load_cache() if cache is None else cache
+    weak = cache[cache.lyrics_found.isin([False, "False"])]
+    return weak[["text_key", "track_id"]].assign(
+        track_name=[k.split("::", 1)[1] if "::" in str(k) else k for k in weak.text_key],
+        artists=[k.split("::", 1)[0] if "::" in str(k) else "" for k in weak.text_key],
+        album_name=None,
+    )
+
+
+def estimate_missing(limit: int | None, delay: float = 0.5,
+                     refresh_weak: bool = False) -> pd.DataFrame:
     """
     Estimates features for tracks not yet in the cache and writes each
     result straight in, so an interrupted run keeps everything it got.
@@ -227,7 +189,9 @@ def estimate_missing(limit: int | None, delay: float = 0.5) -> pd.DataFrame:
         )
 
     cache = load_cache()
-    todo = missing_tracks(cache=cache)
+    todo = weak_tracks(cache) if refresh_weak else missing_tracks(cache=cache)
+    if refresh_weak:
+        log.info("Refreshing %d cache entries that have no lyrics", len(todo))
     if limit:
         todo = todo.head(limit)
     log.info("Estimating %d track(s)", len(todo))
@@ -294,6 +258,10 @@ def main():
                         help="Fill a top50-schema CSV's empty feature cells from the cache.")
     parser.add_argument("--estimate", action="store_true",
                         help="Estimate tracks not yet cached (needs API keys).")
+    parser.add_argument("--refresh-weak", action="store_true",
+                        help="re-estimate cached entries whose lyrics lookup "
+                             "failed (genre priors only). Run this from a "
+                             "residential IP — Genius 403s CI ranges.")
     parser.add_argument("--limit", type=int, default=None)
     args = parser.parse_args()
 
@@ -306,7 +274,7 @@ def main():
         frame.to_csv(args.apply, index=False)
         log.info("Filled %d cell(s) in %s", filled, args.apply)
     if args.estimate:
-        estimate_missing(args.limit)
+        estimate_missing(args.limit, refresh_weak=args.refresh_weak)
     if args.status or not any([args.seed, args.apply, args.estimate]):
         report_status()
 
