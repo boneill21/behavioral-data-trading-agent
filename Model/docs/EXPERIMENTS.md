@@ -400,3 +400,125 @@ the count and 20 is too few to resolve anything near 0.05.
 specifically built to prevent optimistic bias, all three tasks are at chance
 on the untouched test period, and none beats a naive baseline. This closes the
 "maybe it was undertuned" explanation.
+
+---
+
+## Experiment 7 — separating the axes, and what a correct null does to the evidence
+
+**Why.** Two proposed design changes prompted an evidence check before any
+building: (a) train the two axes separately instead of predicting the crossed
+5-class regime, and (b) predict the continuous axis scores instead of
+thresholded buckets. Both are cheap — `confidence_score` and `control_score`
+already exist in `build_regime_labels.py` and are discarded by `_bucket()` —
+so the question was not "is this feasible" but "does the evidence support
+spending time on it."
+
+**Setup.** Univariate Spearman association between each of the 35 feature
+columns and each continuous axis score, over the 621 labelled weeks. The
+strongest |rho| across all 35 is the test statistic, so multiple testing is
+built into the statistic rather than corrected afterwards.
+
+### The methodological finding: shuffling is the wrong null for smooth series
+
+A plain label shuffle destroys serial dependence, and both sides here are
+serially dependent — the Google Trends composites drift slowly and
+`control_score` is a rolling z-score with lag-1 autocorrelation 0.487. Two
+smooth series routinely correlate when causally unrelated (spurious
+regression), and a shuffled null cannot see that because it flattens the
+target's autocorrelation to zero. The standard p-value additionally assumes
+621 independent observations, which a smooth series does not provide.
+
+The null used instead is a **circular shift**: rotate the target forward by a
+random offset and wrap the tail to the front. Any true alignment with the
+features is destroyed while the target's own autocorrelation function is
+preserved exactly. 2,000 draws.
+
+The consequence is large and it changes conclusions:
+
+| axis | autocorr | AR(1) R² | strongest \|rho\| | null median | p |
+|---|---:|---:|---:|---:|---:|
+| confidence | 0.097 | 0.009 | 0.175 (`gdelt_avg_tone`) | 0.102 | **0.002** |
+| control | 0.487 | 0.237 | 0.291 (`peak_rank_mean`) | 0.273 | **0.333** |
+
+Control's *larger* correlation is worth nothing: 0.273 is what a typical
+random rotation produces, because the smoother target generates bigger
+spurious correlations. **The same nominal correlation means different things
+on the two axes**, which is on its own sufficient reason not to train them
+against one shared scoring rule. Any future control-axis result tested against
+a plain shuffle should be treated as unsupported.
+
+Related, and the reason control needs its own baseline: an AR(1) on
+`control_score` explains **23.7%** of its variance (the AR(1) R² is just the
+squared autocorrelation). A regression reporting R² ~= 0.20 against the
+unconditional mean has therefore *lost to a one-line formula*. Control must be
+scored as incremental R² over persistence; confidence, whose AR(1) gets 0.9%,
+can be scored against the mean honestly.
+
+### A data bug found while checking robustness
+
+`streams_sum` — one of two features carrying the confidence association — had
+weekly coverage of 21/52 in 2023 and 9/52 in 2024, with the 2024 mean at 53.2M
+against 32-38M elsewhere. Both defects sat inside the test window of every
+evaluation in Experiments 1-6.
+
+Cause was ours, not the data's. `features/spotify_merge.py` de-duplicated
+overlapping rows **row-wise** on (snapshot_date, region, rank), keeping one
+whole row on the stated rationale that "the richer source wins." Measured over
+the 27,799 overlapping historical/Kaggle keys, the sources are *complementary*
+rather than ranked: Kaggle exclusively carries streams/days_on_chart/peak_rank
+(100% each), the historical dump exclusively carries
+popularity/explicit/duration_ms (100%) and album_name (78%). Whichever row
+won, the other's exclusive columns were discarded. Fixed by coalescing
+column-wise (`groupby(key).first()` skips nulls), which recovered 143,294
+cells with zero cells lost and no change in row count.
+
+The repair did **not** rescue the finding, and did not damage it either:
+`gdelt_avg_tone` p went 0.004 -> 0.002, and `streams_sum` rho moved only
+-0.155 -> -0.150 despite its test-window coverage roughly tripling. Its weak
+association is therefore not a coverage artifact.
+
+Residual, now visible on complete data: 2024 still averages 47.8M weekly
+streams against 32-38M in every other year. `streams_sum` is a raw level with
+secular growth (Spotify's user base) plus a 2024 spike — not a sentiment
+signal. It should be a growth rate or rolling z-score, not a raw sum.
+
+### The in-sample result does not survive out-of-sample
+
+Expanding-window CV on the confidence axis, 5 folds, gap = 1, imputation and
+standardization fitted per training fold, R² measured against the training
+fold's mean. Post-repair figures:
+
+| model | OOS R² |
+|---|---:|
+| all 35 features | −0.070 |
+| fold-local top-1 by train \|rho\| | −0.017 |
+| fold-local top-2 | −0.025 |
+| fold-local top-3 | −0.043 |
+| fold-local top-10 | −0.046 |
+| fold-local top-20 | −0.010 |
+| `gdelt_avg_tone` alone (fixed, chosen on the full sample) | +0.022 |
+| `gdelt_avg_tone` + `streams_sum` (same) | +0.033 |
+
+**Every honest configuration is negative.** The two positive rows exist only
+because the features were chosen after inspecting full-sample correlations —
+selection leakage through the analyst, not the code. When selection happens
+inside each fold on training data alone, it fails at every size, because at a
+2-3% effect the selection step is noisier than the effect being selected on.
+
+**Conclusion.** Both proposed changes are supported, but neither is an unlock.
+Separating the axes is *necessary* — they have opposite statistical character
+(0.9% vs 23.7% self-predictability) and cannot share a null, and crossing a
+weak signal with a noise axis multiplies rather than averages them. Dropping
+the buckets is worth doing but modest: measured on the two associated
+features, bucketing retains 84-90% of the rank association, equivalent to
+losing 20-30% of the sample.
+
+The substantive finding is the gap between the two halves of this experiment.
+In-sample, the confidence association is real (p = 0.002, robust to a data
+repair that tripled one feature's coverage). Out-of-sample, it is not
+extractable by any pipeline that has to discover which features matter. Those
+are not contradictory: "detectable" and "exploitable" are different claims at
+this sample size. The one design not yet ruled out is to abandon data-driven
+feature selection — commit to a small, theory-named feature set in advance and
+evaluate it on weeks that do not yet exist, which the daily collection routine
+supplies at 52 per year.

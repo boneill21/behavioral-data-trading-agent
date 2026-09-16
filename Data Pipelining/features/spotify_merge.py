@@ -28,10 +28,37 @@ READ THIS FIRST:
     came from the third-party source, not from kworb.net) — left
     blank (NaN) for live rows rather than dropped, since they're
     still genuinely useful columns for the rows that do have them.
-  - Dedup key is (snapshot_date, region, rank) — the historical and
-    live date ranges don't overlap (see the gap above), so no
-    duplicates are actually expected; this is a safety net that logs
-    loudly if it ever finds one, rather than silently dropping data.
+  - DUPLICATE KEYS ARE COALESCED COLUMN-WISE, NOT DE-DUPLICATED
+    ROW-WISE, AND THIS DISTINCTION COST A REAL FEATURE. The key is
+    (snapshot_date, region, rank). The original design assumed the
+    eras could not overlap and kept the first whole row as a safety
+    net; adding the Kaggle source (2017-2026, spanning both other
+    eras) made overlap the normal case, and keeping whole rows then
+    silently discarded whichever source lost. MEASURED 2026-09-11 on
+    the 27,799 overlapping historical/Kaggle keys, the two sources are
+    COMPLEMENTARY rather than ranked:
+
+        kaggle only : streams 100%, days_on_chart 100%, peak_rank 100%
+        hist. only  : popularity 100%, explicit 100%, duration_ms 100%,
+                      album_name 78%
+        near-tie    : energy_final / valence_final (60% vs 64%)
+
+    Because the historical era won, `streams` was absent from every
+    overlapping day — which is why `streams_sum` had only 137 of 365
+    days in 2023 and 38 of 366 in 2024 while the raw Kaggle ingest had
+    all of them at 100%. That gap sat inside the test window of every
+    model evaluation and produced a spurious apparent signal (see
+    Model/docs/EXPERIMENTS.md). `groupby(...).first()` skips nulls, so
+    the fix is one call: highest-priority non-null wins PER COLUMN.
+  - SOURCE PRIORITY IS STILL live > historical > kaggle, set purely by
+    the order frames are appended below. It now only decides which
+    value wins when two sources both have one, not whether a column
+    survives at all.
+  - `era` NAMES THE PRIORITY WINNER, `era_contributors` NAMES EVERY
+    SOURCE THAT FED THE ROW. After a coalesce a single row can draw
+    `streams` from Kaggle and `popularity` from the historical dump, so
+    `era` alone would misreport provenance. The two columns are equal
+    for rows that never had a duplicate.
 
 Output: data/top50_full_history.csv — one consolidated file, sorted by
 (snapshot_date, region, rank), rewritten in full each run.
@@ -61,6 +88,65 @@ log = logging.getLogger(__name__)
 HISTORICAL_PATH = DATA_DIR / "top50_historical_ingested.csv"
 KAGGLE_PATH = DATA_DIR / "top50_kaggle_ingested.csv"
 LIVE_FILENAME_RE = re.compile(r"^top50_\d{4}-\d{2}-\d{2}\.csv$")
+
+
+KEY_COLUMNS = ["snapshot_date", "region", "rank"]
+
+
+def _coalesce_on_key(combined: pd.DataFrame) -> pd.DataFrame:
+    """Merge rows sharing a (snapshot_date, region, rank) key COLUMN-WISE.
+
+    `groupby(...).first()` skips nulls, so within each key group the
+    highest-priority NON-NULL value wins per column and a lower-priority
+    source can still supply a column the winner lacks. See the module
+    docstring for why row-level de-duplication was wrong here.
+    """
+    original_columns = list(combined.columns)
+    dupe_mask = combined.duplicated(subset=KEY_COLUMNS, keep=False)
+    n_dupes = int(dupe_mask.sum())
+
+    def finish(frame: pd.DataFrame) -> pd.DataFrame:
+        return (
+            frame[original_columns + ["era_contributors"]]
+            .sort_values(KEY_COLUMNS)
+            .reset_index(drop=True)
+        )
+
+    if not n_dupes:
+        combined = combined.copy()
+        combined["era_contributors"] = combined["era"]
+        return finish(combined)
+
+    dupes = combined[dupe_mask]
+    singles = combined[~dupe_mask].copy()
+    singles["era_contributors"] = singles["era"]
+
+    grouped = dupes.groupby(KEY_COLUMNS, sort=False, dropna=False)
+    coalesced = grouped.first()
+    contributors = grouped["era"].agg(lambda s: ",".join(sorted(set(s.dropna()))))
+
+    # Quantify what the previous row-level dedup silently discarded, so a
+    # regression in source priority shows up in the log rather than as a
+    # quietly emptier column.
+    kept_before = (
+        dupes.drop_duplicates(subset=KEY_COLUMNS, keep="first")
+        .set_index(KEY_COLUMNS)
+        .reindex(coalesced.index)
+    )
+    shared = [c for c in coalesced.columns if c in kept_before.columns]
+    rescued = int(
+        (coalesced[shared].notna() & kept_before[shared].isna()).to_numpy().sum()
+    )
+    log.info(
+        "Coalesced %d duplicate-key rows into %d merged rows from %d source(s); "
+        "recovered %d cell(s) that row-level de-duplication would have dropped.",
+        n_dupes, len(coalesced), dupes["era"].nunique(), rescued,
+    )
+
+    coalesced["era_contributors"] = contributors
+    return finish(
+        pd.concat([singles, coalesced.reset_index()], ignore_index=True, sort=False)
+    )
 
 
 def merge_all() -> pd.DataFrame:
@@ -112,24 +198,7 @@ def merge_all() -> pd.DataFrame:
         log.warning("Nothing to merge — no historical or live data found.")
         return pd.DataFrame()
 
-    combined = pd.concat(frames, ignore_index=True, sort=False)
-
-    dupes = combined.duplicated(subset=["snapshot_date", "region", "rank"], keep=False)
-    if dupes.any():
-        log.warning(
-            "%d rows share a (snapshot_date, region, rank) key — keeping the "
-            "first occurrence. Overlap is EXPECTED now that the Kaggle source "
-            "(2017-2026) spans the historical and live ranges; frames are "
-            "ordered so the richer source wins. A large count here is normal.",
-            dupes.sum(),
-        )
-    combined = combined.drop_duplicates(
-        subset=["snapshot_date", "region", "rank"], keep="first"
-    )
-
-    combined = combined.sort_values(["snapshot_date", "region", "rank"]).reset_index(
-        drop=True
-    )
+    combined = _coalesce_on_key(pd.concat(frames, ignore_index=True, sort=False))
 
     # APPLY THE TRACK CACHE HERE, NOT AS A ONE-OFF REPAIR. This file is
     # regenerated from its sources every run, so a manual fix would be undone
