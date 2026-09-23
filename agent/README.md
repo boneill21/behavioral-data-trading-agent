@@ -114,14 +114,14 @@ python main.py --config configs/exp/trading/control_SPY.py
 
 ## Data coverage in the study window
 
-Measured over 2023-05-01 to 2026-09-09 (1,228 days). Every feature in the frozen
+Measured over 2023-05-01 to 2026-09-22 (1,241 days). Every feature in the frozen
 bundle is at 95% or better:
 
 | feature | coverage |
 |---|---|
 | `overall_confidence_index`, `fear_greed_ratio`, `asset_spectrum_zscore`, the three composites | 100.0% |
-| `gdelt_bq_avg_tone` | 96.3% |
-| `valence_mean`, `energy_mean`, `chart_turnover` | 95.1% |
+| `gdelt_bq_avg_tone` | 95.3% |
+| `valence_mean`, `energy_mean`, `chart_turnover` | 95.2% |
 
 Two decisions are baked into that table and should not be quietly undone:
 
@@ -148,12 +148,16 @@ window and nothing before. None belong in the bundle, and the study's news
 signal rests entirely on GDELT. Say so in the paper rather than letting the
 feature inventory imply four independent news sources.
 
-### Remaining gaps in `gdelt_bq_avg_tone` (45 of 1,228 days)
+### Remaining gaps in `gdelt_bq_avg_tone` (58 of 1,241 days)
 
 ```
 2025-06-15 -> 2025-07-01   (17 days)
-2026-08-13 -> 2026-09-09   (28 days)
+2026-08-13 -> 2026-09-22   (41 days)
 ```
+
+The tail gap grows by a day every day until the backfill is re-run: the daily
+collection workflow gathers raw source files but never touches
+`news_historical_daily.csv`, which only `gdelt_bq_backfill.py` writes.
 
 Both are collection recency, not source limitations — the backfill's own usage
 example ends at `--end 2026-08-13`, which is exactly where the tail gap starts.
@@ -165,6 +169,7 @@ python -m dataCollection.backfills.gdelt_bq_backfill --start 2025-06-15 --end 20
 python -m dataCollection.backfills.gdelt_bq_backfill --start 2025-06-15 --end 2025-07-01
 python -m dataCollection.backfills.gdelt_bq_backfill --start 2026-08-13 --dry-run
 python -m dataCollection.backfills.gdelt_bq_backfill --start 2026-08-13
+python -m features.news_reconcile
 python -m features.build_feature_matrix
 ```
 
