@@ -1,0 +1,54 @@
+# FinAgent harness dependencies.
+#
+# Kept separate from the repository-root requirements.txt: the data pipeline and
+# the XGBoost preliminary study must stay installable without dragging in FAISS,
+# Playwright and the OpenAI client.
+#
+# faiss-cpu is the one package that does not install cleanly from pip on all
+# platforms. Upstream installs it via conda:
+#     conda install -c pytorch faiss-cpu=1.7.4 mkl=2021 blas=1.0=mkl
+# On Apple Silicon `pip install faiss-cpu` generally works; fall back to conda
+# if it does not.
+
+# --- core framework (imported directly by finagent/) ---
+mmengine
+openai
+tiktoken
+langchain-community
+faiss-cpu
+numpy
+pandas
+pyarrow
+fastparquet
+gym
+python-dotenv
+json5
+backoff
+requests
+beautifulsoup4
+lxml
+pytz
+tqdm
+
+# --- market data providers ---
+yfinance
+finnhub-python
+polygon-api-client
+pandas_market_calendars
+
+# --- technical indicators (strategy_agents.py: MACD, KDJ/RSI, ZMR) ---
+ta
+pandas_ta
+
+# --- chart rendering for the two reflection modules (vision input) ---
+pyecharts
+snapshot-selenium
+mplfinance
+
+# --- news scraping path ---
+unstructured
+playwright
+certifi
+
+# NOTE: `pandas_ta` imports `numpy.NaN`, removed in numpy 2.x. If import fails,
+# pin `numpy<2` or patch the import. Verify before freezing the protocol.

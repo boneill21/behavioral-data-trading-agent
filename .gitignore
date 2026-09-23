@@ -22,3 +22,13 @@ Data Pipelining/data/regime_labels_weekly.csv
 
 # Trained models and run outputs.
 Model/model/artifacts/
+
+# --- agent/ (FinAgent harness) ---
+# Built inputs and run outputs. The vendored finagent/ package IS tracked;
+# see agent/VENDOR.md for why it is vendored rather than a submodule.
+agent/datasets/
+agent/workdir/
+agent/res/strategy_record/
+
+# Reference papers and proposal drafts — kept locally, not part of the codebase.
+Ben-Oneill 2/
