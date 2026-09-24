@@ -11,7 +11,7 @@
 
 root = None
 selected_asset = "SPY"
-asset_type = "etf"
+asset_type = "exchange-traded fund"
 workdir = "workdir/trading"
 tool_params_dir = "res/strategy_record/trading"
 tool_use_best_params = True

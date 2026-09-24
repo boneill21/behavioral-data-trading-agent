@@ -1,0 +1,10 @@
+{
+  "SPY": {
+    "companyName": "SPDR S&P 500 ETF Trust",
+    "symbol": "SPY",
+    "exchange": "NYSE Arca",
+    "sector": "broad U.S. equity market",
+    "industry": "S&P 500 index fund",
+    "description": "an exchange-traded fund that seeks to provide investment results that, before expenses, correspond generally to the price and yield performance of the S&P 500 Index, a market-capitalisation-weighted index of about 500 large U.S. companies across all major sectors"
+  }
+}

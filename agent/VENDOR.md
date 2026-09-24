@@ -39,7 +39,7 @@ the TradeMaster repository. It is the reference implementation of Zhang et al.
 ## Local modifications
 
 Only `main.py`, which is adapted from upstream `tools/finagent/main.py`. The
-complete diff is two lines:
+complete diff is three lines:
 
 ```diff
 -ROOT = str(Path(__file__).resolve().parents[2])
@@ -47,18 +47,38 @@ complete diff is two lines:
 
 -default=os.path.join(ROOT, "configs", "finagent", "exp", "trading", "AAPL.py")
 +default=os.path.join(ROOT, "configs", "exp", "trading", "SPY.py")
+
+-    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir)
++    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir, mode=mode)
 ```
+
+The third is a **lookahead fix**. `finagent/plots/kline.py::plot_kline` cuts
+the chart at today only when `mode != "train"`, but `PlotsInterface.plot_kline`
+defaults `mode="train"` and the released `main.py` never passed it. So every
+Kline image, including in evaluation, showed the next `look_forward_days`
+(14) trading days to the vision model. Training charts still show them, by
+design: the training templates are hindsight learning.
+`harness/check_templates.py` fails if the argument is removed.
+
+## Vendored asset: echarts
+
+`tools/echarts-5.4.3/dist/echarts.min.js` is Apache ECharts 5.4.3 (Apache-2.0),
+fetched from `https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js`,
+SHA-256 `1156429a16a38cb8604dcc6518c19406d4226142d908f8edd2e3531443c54d19`.
+`finagent/plots/interface.py` copies it before rendering every chart. It is
+not in the upstream release, and without it the copy fails inside a
+`try/except`, so every chart silently becomes "There is no figure" and the
+agent runs without images.
 
 `finagent/` itself is **unmodified**. Keep it that way: if the agent needs to
 change, record the change here first so the protocol stays auditable.
 
 ## Known gaps in the upstream release
 
-- **No prompt templates.** The configs reference ten HTML templates under
-  `res/prompts/template/{train,valid}/trading/`, and those templates reference
-  roughly two dozen `<iframe name="...">` partials. The repository contains
-  **zero `.html` files**. They must be reconstructed from Appendix F of the
-  paper (pages 17-31), which documents them verbatim.
+- **No prompt templates.** The repository contains **zero `.html` files**.
+  They have been reconstructed from Appendix F of the paper. See
+  `res/prompts/template/README.md` for the inventory, the three corrections to
+  the printed text, and the three partials the paper never printed.
 - **Retired model IDs.** `configs/openai_config.json` and the experiment configs
   pin `gpt-4-1106-preview`, `gpt-4-vision-preview`, and
   `text-embedding-3-large`. The first two no longer exist. The vision model

@@ -26,7 +26,7 @@ stops being true.
 ```
 agent/
 ├── finagent/        vendored upstream package — DO NOT EDIT (see VENDOR.md)
-├── res/             prompt templates — MUST BE AUTHORED, see "Blocker" below
+├── res/             prompt templates, partials, trader profiles, asset info
 ├── configs/
 │   ├── openai_config.json        provider + model IDs
 │   ├── exp/trading/SPY.py         treatment arm
@@ -35,8 +35,11 @@ agent/
 │   └── processor/   upstream feature-processing configs
 ├── harness/
 │   ├── build_guidance.py  Data Pipelining features -> guidance parquet
-│   └── check_arms.py      asserts the arms are comparable
-├── tools/           upstream data download scripts (unmodified)
+│   ├── check_arms.py      asserts the arms are comparable
+│   ├── evaluate.py        InvestorBench-protocol scoring + contrasts
+│   ├── test_evaluate.py   checks the scorer against a replica of the env
+│   └── check_templates.py Stage 0: offline prompt and lookahead checks
+├── tools/           upstream data download scripts (unmodified) + echarts 5.4.3
 ├── datasets/        built inputs (gitignored)
 ├── workdir/         run outputs (gitignored)
 └── main.py          upstream entry point, two lines changed
@@ -77,23 +80,34 @@ python -c "import finagent.registry, faiss, mmengine, pyecharts; print('imports 
 python harness/check_arms.py
 ```
 
-## Blocker: the prompt templates are not in the upstream release
+## Prompts and the Stage 0 check
 
-The configs reference ten HTML templates under
-`res/prompts/template/{train,valid}/trading/`, and those reference roughly two
-dozen `<iframe name="...">` partials. **The upstream repository contains zero
-`.html` files.** `read_resource_file()` will raise `FileNotFoundError` on the
-first step until they exist.
+The upstream release shipped no prompt templates. They have been rebuilt from
+Appendix F of the paper under `res/prompts/`: 10 templates, 27 partials (24
+transcribed, 3 authored), the trader profiles and the SPY metadata.
+[`res/prompts/template/README.md`](res/prompts/template/README.md) lists every
+change from the printed text.
 
-They are recoverable: Appendix F of the paper (pages 17–31) prints them
-verbatim, including the system content, task descriptions, the
-`market_intelligence_effects` block, the per-module prompts, and the XML output
-formats. Reconstructing them is mechanical but it is the single largest
-remaining build task, and it must be done before any run.
+**Stage 0** checks them offline, with no API calls:
 
-The guidance slot itself needs no new template — `$$guidance$$` is populated by
-`prompt/helper.py` and appears inside the decision template's
-`decision_guidance_trading` partial.
+```bash
+python harness/check_templates.py                     # exit 0 = no FAIL
+python harness/check_templates.py --show valid/decision   # read one resolved prompt
+```
+
+It targets failures FinAgent doesn't report: placeholders sent to the model as
+literal `$$key$$`, paragraphs silently dropped, output tags the parser needs but
+the prompt never asks for, and three lookahead paths. Those are future returns
+in evaluation-mode text, the Kline chart showing future prices (fixed in
+`main.py`), and training memory overlapping the start of evaluation. Each
+hazard was checked by injecting it and confirming the checker fails: 8 of 8
+caught.
+
+**Currently one issue, reported once per config:** both configs end training on the day
+evaluation starts (2024-05-01). Training reflections are written with 14
+trading days of hindsight and are retrieved during evaluation, so the gap has
+to be at least 16 business days. Moving `valid_start_date` to `2024-06-01` in
+both configs clears it. Which date moves is a protocol decision (item 4 below).
 
 ## Running
 
@@ -111,6 +125,79 @@ python harness/check_arms.py
 python main.py --config configs/exp/trading/SPY.py
 python main.py --config configs/exp/trading/control_SPY.py
 ```
+
+Score every finished run against buy-and-hold:
+
+```bash
+python harness/evaluate.py            # writes workdir/evaluation/report.md
+python harness/test_evaluate.py       # the evaluator's own checks
+```
+
+## Evaluation: InvestorBench protocol
+
+Runs are scored by [`harness/evaluate.py`](harness/evaluate.py) using the
+protocol of Li et al. (2025), *INVESTORBENCH* (ACL 2025):
+
+- **Metrics** (their Appendix B): Cumulative Return (CR %), Sharpe Ratio (SR),
+  Annualized Volatility (AV %), Maximum Drawdown (MDD %) on daily log returns.
+  CR and SR are primary, as in their Section 3.3.
+- **Repetition** (their Section 4.1): each arm is run several times, five in the
+  paper. The reported trajectory is the run holding the median CR, SR, AV and MDD.
+  If those fall in different runs, it is the run holding the median SR.
+- **Baseline:** buy-and-hold on the same asset and window, sized and charged
+  exactly as the environment would size and charge a day-one BUY.
+
+Three departures, each deliberate and documented in the module:
+
+1. **Net of costs.** Returns come from portfolio value, which already has the
+   transaction cost removed. Their Eq. 8 is frictionless.
+2. **Sharpe is the standard annualised one, with the risk-free rate stated.** The
+   paper doesn't give its convention. Its reported values are exactly 0.48× the
+   standard annualised Sharpe implied by its own CR and AV (checked on four
+   buy-and-hold rows). **Our SR can't be compared with their tables.**
+3. **Inference is added.** InvestorBench reports one trajectory per model and
+   runs no tests. Each contrast here gets a two-level bootstrap: runs are
+   resampled within each arm, then weeks in circular blocks. The contrast is
+   ΔCR, which equals the summed difference in log returns. So it's also the
+   abstract's primary outcome. `data − control` is primary; the thesis
+   contrasts are secondary.
+
+Why point 3 matters: in a synthetic test with **random** agents and no real
+effect, the median-trajectory table showed an 11-point CR gap between arms. The
+bootstrap put the real difference at +2.00 pp, 95% CI [−16, +22]. The headline
+table describes the runs but can't show that the arms differ.
+
+**Record alignment.** `EnvironmentTrading.step()` saves the post-trade value
+before advancing the date, so `valid_records.json` pairs each date with the
+*previous* day's marked value. `load_run()` realigns them.
+`harness/test_evaluate.py` proves this against a replica of `step()`, and a
+deliberately broken copy of the realignment fails two of its tests.
+
+### Run layout the evaluator expects
+
+```
+workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data | thesis
+```
+
+### Protocol items to set before the first scored run
+
+- **Temperature.** InvestorBench fixes 0.6. `finagent/provider/provider.py`
+  hardcodes `temperature=1.0` and nothing overrides it. Matching them means
+  patching the vendored provider, which should be recorded in `VENDOR.md` first.
+- **Seed.** The same function hardcodes `seed=42`. Repeats that don't vary it
+  may be one run duplicated, and the bootstrap would then treat LLM variability
+  as zero. The evaluator warns when an arm's runs share identical value paths.
+- **Per-run tags.** `memory.tag`, `plots.tag` and `dataset.tag` are fixed when
+  the config is parsed. Overriding only the top-level `tag` gives each repeat a
+  separate records folder but a *shared* memory folder, which would contaminate
+  runs. Each repeat needs all four tags set to `<ASSET>_<arm>_run<k>`.
+- **Operating costs.** The abstract promises returns net of "trading and
+  operating costs". The evaluator deducts trading costs only. API spend per run
+  is not small next to a $10k book, so decide whether to deduct it or report it
+  separately.
+- **Name collision.** FinAgent's own `finagent/metrics/metrics.py` uses `CR` for
+  the *Calmar* ratio, and its `SR` scales with √(days in sample). Don't mix its
+  numbers with these.
 
 ## Data coverage in the study window
 
@@ -187,7 +274,9 @@ decisions that must be written down and not revisited:
 2. **The feature bundle.** `BUNDLE` in `harness/build_guidance.py`.
 3. **The verbalisation.** How numeric features become prose. This is the one
    place analyst judgement enters the treatment.
-4. **Asset and date range.** `SPY` and 2023-05-01 onward are placeholders.
+4. **Asset and date range.** `SPY` and 2023-05-01 onward are placeholders. The
+   training and evaluation windows need a gap of at least 16 business days
+   (Stage 0 enforces it). See "Prompts and the Stage 0 check".
 5. **Whether the auxiliary strategy agents are active.** FinAgent's own
    ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
    without them isolates our guidance more cleanly.

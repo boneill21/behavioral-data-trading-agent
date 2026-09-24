@@ -229,7 +229,7 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
     save_dir = "train" if mode == "train" else "valid"
 
     # plot kline
-    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir)
+    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir, mode=mode)
     params.update({
         "kline_path": kline_path
     })
