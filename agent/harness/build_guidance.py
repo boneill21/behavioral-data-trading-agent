@@ -47,6 +47,7 @@ FEATURE BUNDLE — FREEZE THIS BEFORE LOOKING AT ANY RETURNS.
 from __future__ import annotations
 
 import argparse
+import ast
 import logging
 from pathlib import Path
 
@@ -57,6 +58,7 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FEATURE_MATRIX = REPO_ROOT / "Data Pipelining" / "data" / "feature_matrix.csv"
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "datasets" / "guidance"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "exp" / "trading" / "SPY.py"
 
 # The frozen bundle. (column, human label, how to format the value).
 # Chosen to span the four source families — music, search, news tone, social —
@@ -74,8 +76,8 @@ BUNDLE: list[tuple[str, str, str]] = [
     ("chart_turnover",              "Music chart turnover",              "{:.3f}"),
     # GDELT tone: the BigQuery series, NOT the DOC API series.
     # `gdelt_avg_tone` (DOC API, sourcecountry:US) is missing all of 2023 and
-    # 2024 — 45% coverage inside this study window. `gdelt_bq_avg_tone` (GKG
-    # via BigQuery) covers the same days plus those two years, at 96.3%, and is
+    # 2024 — 46% coverage inside this study window. `gdelt_bq_avg_tone` (GKG
+    # via BigQuery) covers the same days plus those two years, at 98.8%, and is
     # a strict superset: there is no day where the DOC API has tone and the
     # BigQuery series does not. See the rationale in
     # `Data Pipelining/dataCollection/backfills/gdelt_bq_backfill.py`, which
@@ -94,8 +96,10 @@ BUNDLE: list[tuple[str, str, str]] = [
 
 # Maps overall_confidence_index onto the POSITIVE/NEUTRAL/NEGATIVE vocabulary
 # the decision prompt already uses for news sentiment. Cut points are the
-# in-sample 33rd/67th percentiles, computed once over the build window and
-# recorded in the run log so the mapping is reproducible.
+# 33rd/67th percentiles over the TRAINING window only, then applied unchanged
+# to every day. Computing them over the whole build window would let each
+# evaluation day's label depend on index values the agent has not reached yet.
+# They are recorded in the run log so the mapping is reproducible.
 SENTIMENT_LEVELS = ("NEGATIVE", "NEUTRAL", "POSITIVE")
 
 TITLE = "Consumer behavioural indicators (daily alternative-data panel)"
@@ -109,10 +113,13 @@ PREAMBLE = (
 )
 
 
-def _sentiment_for(series: pd.Series) -> pd.Series:
-    """Bucket the confidence index into the prompt's sentiment vocabulary."""
-    lo, hi = series.quantile(0.33), series.quantile(0.67)
-    log.info("Sentiment cut points: NEGATIVE < %.4f <= NEUTRAL <= %.4f < POSITIVE", lo, hi)
+def _sentiment_for(series: pd.Series, calibration: pd.Series) -> pd.Series:
+    """Bucket the confidence index into the prompt's sentiment vocabulary,
+    with cut points taken from `calibration` (the training window) alone."""
+    lo, hi = calibration.quantile(0.33), calibration.quantile(0.67)
+    log.info("Sentiment cut points (from %d training days): "
+             "NEGATIVE < %.4f <= NEUTRAL <= %.4f < POSITIVE",
+             calibration.notna().sum(), lo, hi)
     return pd.Series(
         pd.cut(series, [-float("inf"), lo, hi, float("inf")], labels=SENTIMENT_LEVELS),
         index=series.index,
@@ -129,7 +136,20 @@ def _verbalise(row: pd.Series) -> str:
     return "\n".join(lines)
 
 
-def build(asset: str, start: str, end: str, min_coverage: float = 0.95) -> pd.DataFrame:
+def config_dates(config: Path) -> dict[str, str]:
+    """Read the *_date assignments from an experiment config without running it."""
+    dates = {}
+    for node in ast.parse(config.read_text()).body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id.endswith("_date")):
+            dates[node.targets[0].id] = ast.literal_eval(node.value)
+    return dates
+
+
+def build(asset: str, start: str, end: str, calib_end: str,
+          min_coverage: float = 0.95) -> pd.DataFrame:
+    """Rows from `start` to `end`; sentiment cut points from `start` to `calib_end`."""
     columns = ["date"] + [c for c, _, _ in BUNDLE]
     frame = pd.read_csv(FEATURE_MATRIX, usecols=columns, parse_dates=["date"])
     frame = frame[(frame["date"] >= start) & (frame["date"] <= end)]
@@ -150,10 +170,19 @@ def build(asset: str, start: str, end: str, min_coverage: float = 0.95) -> pd.Da
 
     out = pd.DataFrame({
         "timestamp": frame["date"],
-        "sentiment": _sentiment_for(frame["overall_confidence_index"]),
+        "sentiment": _sentiment_for(
+            frame["overall_confidence_index"],
+            frame.loc[frame["date"] <= calib_end, "overall_confidence_index"],
+        ),
         "title": TITLE,
         "text": frame.apply(_verbalise, axis=1),
     })
+
+    for name, rows in (("training", out["timestamp"] <= calib_end),
+                       ("after training", out["timestamp"] > calib_end)):
+        shares = out.loc[rows, "sentiment"].value_counts(normalize=True)
+        log.info("Sentiment mix, %s: %s", name, ", ".join(
+            f"{level} {100 * shares.get(level, 0):.0f}%" for level in SENTIMENT_LEVELS))
 
     # Mirror the loader's own filter so the count we report is the count the
     # agent will actually see.
@@ -177,10 +206,12 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset", default="SPY")
-    parser.add_argument("--start", default="2023-05-01")
-    parser.add_argument("--end", default="2026-09-09")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
+                        help="experiment config to take the dates from")
     args = parser.parse_args()
-    frame = build(args.asset, args.start, args.end)
+    dates = config_dates(args.config)
+    frame = build(args.asset, dates["train_start_date"], dates["valid_end_date"],
+                  calib_end=dates["train_end_date"])
     print("\n--- sample row as the prompt will render it ---")
     row = frame.iloc[len(frame) // 2]
     print(f"Headline: {row['title']}\nContent: {row['text']}\nSentiment: {row['sentiment']}")

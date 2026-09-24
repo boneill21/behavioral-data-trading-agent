@@ -103,17 +103,39 @@ in evaluation-mode text, the Kline chart showing future prices (fixed in
 hazard was checked by injecting it and confirming the checker fails: 8 of 8
 caught.
 
-**Currently one issue, reported once per config:** both configs end training on the day
-evaluation starts (2024-05-01). Training reflections are written with 14
-trading days of hindsight and are retrieved during evaluation, so the gap has
-to be at least 16 business days. Moving `valid_start_date` to `2024-06-01` in
-both configs clears it. Which date moves is a protocol decision (item 4 below).
+**Current status: 0 FAIL, 0 WARN.**
+
+## Choosing the dates
+
+The dates are derived from the model by a fixed rule, not chosen by looking at
+the market:
+
+| | rule | with gpt-4o-2024-08-06 (cutoff 2023-10-01) |
+|---|---|---|
+| evaluation start | first day of the month after the model's knowledge cutoff | 2023-11-01 |
+| evaluation end | last date every bundle feature has data | 2026-08-12 (GDELT tone ends here until the backfill) |
+| training | the 12 months ending at least one calendar month before evaluation | 2022-10-01 → 2023-10-01 |
+
+Why each one:
+
+- **After the cutoff.** A model scored on a period it read about in pretraining
+  can trade from memory. That inflates every arm and, worse, gives it no reason
+  to use the guidance. Training may sit before the cutoff.
+- **The gap.** Training reflections are written with 14 trading days of
+  hindsight and are retrieved during evaluation, so evaluation must start at
+  least 16 business days after training ends (Stage 0 enforces it; here 22).
+- **Length.** The bootstrap resamples 4-week blocks. This window (~700 trading days) gives about
+  35 of them.
+
+gpt-4o is **provisional, for smoke-testing**. If the scored runs use another
+model, recompute all three rows from that model's cutoff.
 
 ## Running
 
 ```bash
-# Build the treatment input from the pipeline's feature matrix.
-python harness/build_guidance.py --asset SPY --start 2023-05-01 --end 2026-09-09
+# Build the treatment input from the pipeline's feature matrix. Dates come from
+# the treatment config; sentiment cut points from its training window only.
+python harness/build_guidance.py            # --config to use another experiment config
 
 # Download prices and news for the agent (both arms use these identically).
 python tools/download_prices.py --config configs/downloader/prices/<cfg>.py
@@ -201,19 +223,19 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
 
 ## Data coverage in the study window
 
-Measured over 2023-05-01 to 2026-09-22 (1,241 days). Every feature in the frozen
-bundle is at 95% or better:
+Measured over 2022-10-01 to 2026-08-12 (1,412 days, training plus evaluation).
+Every feature in the frozen bundle is at 95% or better:
 
 | feature | coverage |
 |---|---|
 | `overall_confidence_index`, `fear_greed_ratio`, `asset_spectrum_zscore`, the three composites | 100.0% |
-| `gdelt_bq_avg_tone` | 95.3% |
-| `valence_mean`, `energy_mean`, `chart_turnover` | 95.2% |
+| `gdelt_bq_avg_tone` | 98.8% |
+| `valence_mean`, `energy_mean`, `chart_turnover` | 95.8% |
 
 Two decisions are baked into that table and should not be quietly undone:
 
 **Use `gdelt_bq_avg_tone`, not `gdelt_avg_tone`.** The DOC API series is missing
-all of 2023 and 2024 — 45% coverage here. The BigQuery series is a strict
+all of 2023 and 2024 — 46% coverage here. The BigQuery series is a strict
 superset (zero days where the API has tone and BigQuery does not). They are not
 blended: different slices, different dispersion (sd 0.229 vs 0.143 across their
 553 overlapping days, r=0.686), and splicing them would create a false regime
@@ -224,22 +246,22 @@ change at 2025-01. This matches the rule already stated in
 
 | feature | coverage |
 |---|---|
-| `vader_hist_sentiment_compound_mean` | 10.3% |
-| `trend_topic_sentiment_compound_mean` | 1.9% |
-| `finance_sentiment_compound_mean` | 1.8% |
-| `youtube_sentiment_compound_mean` | 1.7% |
-| `vader_sentiment_compound_mean` | 1.6% |
+| `vader_hist_sentiment_compound_mean` | 8.9% |
+| `trend_topic_sentiment_compound_mean` | 1.3% |
+| `vader_sentiment_compound_mean` | 1.3% |
+| `finance_sentiment_compound_mean` | 1.2% |
+| `youtube_sentiment_compound_mean` | 1.1% |
 
 These began collecting around July 2026, so they cover the last weeks of the
 window and nothing before. None belong in the bundle, and the study's news
 signal rests entirely on GDELT. Say so in the paper rather than letting the
 feature inventory imply four independent news sources.
 
-### Remaining gaps in `gdelt_bq_avg_tone` (58 of 1,241 days)
+### Remaining gaps in `gdelt_bq_avg_tone`
 
 ```
-2025-06-15 -> 2025-07-01   (17 days)
-2026-08-13 -> 2026-09-22   (41 days)
+2025-06-15 -> 2025-07-01   (17 days, inside the evaluation window)
+2026-08-13 -> today        (the tail; sets the evaluation end date)
 ```
 
 The tail gap grows by a day every day until the backfill is re-run: the daily
@@ -269,14 +291,15 @@ The abstract commits to freezing the protocol in the first four weeks. The
 decisions that must be written down and not revisited:
 
 1. **Model IDs.** `configs/openai_config.json` and both experiment configs
-   currently say `REPLACE_TEXT_MODEL` / `REPLACE_VISION_MODEL`. The reflection
-   modules send rendered charts, so their model must be vision-capable.
+   currently pin `gpt-4o-2024-08-06` everywhere, provisionally for smoke-testing.
+   The reflection modules send rendered charts, so their model must be
+   vision-capable.
 2. **The feature bundle.** `BUNDLE` in `harness/build_guidance.py`.
 3. **The verbalisation.** How numeric features become prose. This is the one
    place analyst judgement enters the treatment.
-4. **Asset and date range.** `SPY` and 2023-05-01 onward are placeholders. The
-   training and evaluation windows need a gap of at least 16 business days
-   (Stage 0 enforces it). See "Prompts and the Stage 0 check".
+4. **Asset and date range.** `SPY`, with dates derived from the model's
+   knowledge cutoff by the rule in "Choosing the dates". Freeze the rule, not
+   just the dates it produced for gpt-4o.
 5. **Whether the auxiliary strategy agents are active.** FinAgent's own
    ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
    without them isolates our guidance more cleanly.

@@ -4,10 +4,13 @@
 # `guidance_path`. `agent/harness/check_arms.py` enforces that; run it before
 # every experiment.
 #
-# Adapted from upstream configs/finagent/exp/trading/AAPL.py. Model IDs are
-# placeholders — the upstream pins (gpt-4-1106-preview, gpt-4-vision-preview)
-# are retired. Both reflection modules consume rendered charts, so their model
-# MUST be vision-capable. Freeze these before the first scored run.
+# Adapted from upstream configs/finagent/exp/trading/AAPL.py. The upstream
+# model pins (gpt-4-1106-preview, gpt-4-vision-preview) are retired.
+#
+# PROVISIONAL, for smoke-testing: gpt-4o-2024-08-06 (vision-capable, as both
+# reflection modules require; knowledge cutoff 2023-10-01). The dates follow
+# from that cutoff by the rule in README "Choosing the dates". If the scored
+# runs use a different model, recompute the dates from its cutoff.
 
 root = None
 selected_asset = "SPY"
@@ -21,10 +24,10 @@ initial_amount = 1e4
 transaction_cost_pct = 1e-3
 
 trader_preference = "aggressive_trader"
-train_start_date = "2023-05-01"
-train_end_date = "2024-05-01"
-valid_start_date = "2024-05-01"
-valid_end_date = "2026-09-09"
+train_start_date = "2022-10-01"
+train_end_date = "2023-10-01"
+valid_start_date = "2023-11-01"
+valid_end_date = "2026-08-12"
 
 short_term_past_date_range = 1
 medium_term_past_date_range = 7
@@ -107,12 +110,12 @@ memory = dict(
 )
 
 latest_market_intelligence_summary = dict(
-    type="LatestMarketIntelligenceSummaryTrading", model="REPLACE_TEXT_MODEL")
+    type="LatestMarketIntelligenceSummaryTrading", model="gpt-4o-2024-08-06")
 past_market_intelligence_summary = dict(
-    type="PastMarketIntelligenceSummaryTrading", model="REPLACE_TEXT_MODEL")
+    type="PastMarketIntelligenceSummaryTrading", model="gpt-4o-2024-08-06")
 low_level_reflection = dict(
     type="LowLevelReflectionTrading",
-    model="REPLACE_VISION_MODEL",
+    model="gpt-4o-2024-08-06",
     short_term_past_date_range=short_term_past_date_range,
     medium_term_past_date_range=medium_term_past_date_range,
     long_term_past_date_range=long_term_past_date_range,
@@ -124,9 +127,9 @@ low_level_reflection = dict(
 )
 high_level_reflection = dict(
     type="HighLevelReflectionTrading",
-    model="REPLACE_VISION_MODEL",
+    model="gpt-4o-2024-08-06",
     previous_action_look_back_days=previous_action_look_back_days,
 )
-decision = dict(type="DecisionTrading", model="REPLACE_TEXT_MODEL")
+decision = dict(type="DecisionTrading", model="gpt-4o-2024-08-06")
 
 provider = dict(type="OpenAIProvider", provider_cfg_path="configs/openai_config.json")
