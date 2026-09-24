@@ -86,7 +86,9 @@ change, record the change here first so the protocol stays auditable.
   so its replacement must be vision-capable.
 - **Config path drift.** Upstream configs reference
   `configs/openai_config.json` while the file ships at
-  `configs/finagent/openai_config.json`. Our layout uses the former.
+  `configs/finagent/openai_config.json`. Our layout uses the former, and its
+  `key_var` is the standard `OPENAI_API_KEY` rather than upstream's
+  `OA_OPENAI_KEY`.
 
 ## Refreshing
 
