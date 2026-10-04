@@ -1,0 +1,101 @@
+snapshot_date,region,rank,track_id,track_name,artists,days_on_chart,peak_rank,streams,album_name,release_date,popularity,duration_ms,explicit,audio_features_source,tempo,energy_final,danceability_final,loudness_final,valence_final,lyrics_found,genre_tags
+2026-10-04,US,1,11hcBLPtbMp4aQI6zGQLub,Patient Zero,Taylor Swift,8,1,"1,668,466",,,,,,,,,,,,,
+2026-10-04,US,2,5KTcGJKm4HgLhLt8Tc7EQ5,Draw You Out,"Noah Kahan, The Hunger Games",1,2,"1,584,591",,,,,,,,,,,,,
+2026-10-04,US,3,4IAWZw00ZI9DLKDjesx86u,Solar Eclipse,"Drake, Don Toliver",1,3,"1,319,107",,,,,,,,,,,,,
+2026-10-04,US,4,7scFxt9VhL4FJwuPSfRlfN,Choosin' Texas,Ella Langley,351,1,"1,253,467",,,,,,nlp_estimate,,0.5,0.55,-7.0,0.647,True,"country, singer-songwriter, country rock, southern rock, country pop, alabama, outlaw country, sexy, female vocalists, american"
+2026-10-04,US,5,70cHKK8bHAfJrOGVnfRG9J,Nicole Kidman,ADÃLA,29,1,"1,127,314",,,,,,,,,,,,,
+2026-10-04,US,6,3h5T5JypYU7huFiVYhv1dr,BbY WOW,"KAROL G, Judeline, rusowsky",52,2,"970,782",,,,,,,,,,,,,
+2026-10-04,US,7,50GVx8sCc1TDKHXumgYqEO,Cold Shoulder,"Drake, Don Toliver, Yebba",1,7,"969,211",,,,,,,,,,,,,
+2026-10-04,US,8,67DgVQlvQ0qilSBN1hdkKN,Quebec,Drake,1,8,"953,301",,,,,,,,,,,,,
+2026-10-04,US,9,49j6SvuvWfbEKZKzsHCdLJ,stupid song,Olivia Rodrigo,113,1,"948,825",,,,,,nlp_estimate,,0.509,0.5900000000000001,-6.25,0.367,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,US,10,0eAuGrXyGFYwur9ARUe7LJ,Earrings,Malcolm Todd,272,1,"918,111",,,,,,nlp_estimate,,0.484,0.55,-8.0,0.615,True,"alternative rnb, usa, indie rock, indie, queer, yo, los angeles, fav, united states, male vocalists"
+2026-10-04,US,11,55pBIZO1cqoldeqpp5WR7H,the cure,Olivia Rodrigo,134,1,"916,788",,,,,,nlp_estimate,,0.372,0.5900000000000001,-6.25,0.619,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,US,12,2j7wI9QWrP8cjKDdOLVQTU,Babylon,Taylor Swift,8,3,"829,406",,,,,,,,,,,,,
+2026-10-04,US,13,003vvx7Niy0yvhvHt4a68B,Mr. Brightside,The Killers,2224,4,"772,240",,,,,,nlp_estimate,,0.433,0.5766666666666667,-6.833333333333333,0.615,True,"indie, indie rock, rock, alternative, alternative rock, american, the killers, pop, new wave, post-punk revival"
+2026-10-04,US,14,7uxkx8HPBYkJKcimOyggUM,Cleveland!,Taylor Swift,8,2,"756,759",,,,,,,,,,,,,
+2026-10-04,US,15,3gyJbNBTRVRdZDA1yO3clm,Pink Clouding,Taylor Swift,8,3,"751,504",,,,,,,,,,,,,
+2026-10-04,US,16,6U9VpmP3dEinuezxCJ2Zg9,Ain't In LA,ADÃLA,66,7,"733,354",,,,,,nlp_estimate,,0.588,0.55,-8.0,0.64,True,
+2026-10-04,US,17,1VOSSXuWRcBj2rpfxNdX9v,Broken Window Serenade,Whiskey Myers,429,10,"679,723",,,,,,nlp_estimate,,0.437,0.525,-6.75,0.462,True,"southern rock, country rock, country, texas, rock, usa, blues rock, texas country, alt-country, classic rock"
+2026-10-04,US,18,1qbmS6ep2hbBRaEZFpn7BX,Man I Need,Olivia Dean,409,1,"672,708",,,,,,nlp_estimate,,0.533,0.61,-7.333333333333333,0.893,True,"soul, rnb, pop, indie, female vocalists, pop soul, british, want to see live, alternative rnb, mother earth"
+2026-10-04,US,19,13HD3tYTiz8oSRxWzXEq7g,Be Her,Ella Langley,232,3,"633,572",,,,,,nlp_estimate,,0.527,0.55,-7.0,0.122,True,"country, singer-songwriter, country rock, southern rock, country pop, alabama, outlaw country, sexy, female vocalists, american"
+2026-10-04,US,20,36idurZmYRjJ56KQ8JD9bN,Boston,STELLA LEFTY,178,6,"622,534",,,,,,nlp_estimate,,0.688,0.55,-7.5,0.294,True,"country, indie country, indie, sexy, indie pop, usa"
+2026-10-04,US,21,2QjOHCTQ1Jl3zawyYOpxh6,Sweater Weather,The Neighbourhood,2424,7,"614,081",,,,,,nlp_estimate,,0.56,0.5766666666666667,-6.833333333333333,0.444,True,"indie, indie rock, indie pop, rock, alternative, alternative rock, 10s, american, pop, male vocalists"
+2026-10-04,US,22,2lpygKqzPFtItQ4ss3cgfb,Cinderella,"Mac Miller, Ty Dolla $ign",210,6,"612,925",,,,,,nlp_estimate,,0.361,0.55,-8.0,0.621,True,
+2026-10-04,US,23,7bxaFZ1O3cHkgLKMsdC3xR,Loser,Tame Impala,76,3,"611,179",,,,,,nlp_estimate,,0.366,0.525,-7.25,0.217,True,"psychedelic rock, psychedelic, indie rock, australian, rock, indie, neo-psychedelia, psychedelic pop, alternative, space rock"
+2026-10-04,US,24,22NHkFYbgxB2Zirj29Gbp8,oh yeah?,Steve Lacy,64,2,"598,234",,,,,,nlp_estimate,,0.522,0.55,-9.5,0.375,True,"free jazz, jazz, rnb, saxophone, avant-garde jazz, avant-garde, soul, soprano sax, neo-soul, alternative rnb"
+2026-10-04,US,25,514joG57v4yKTsfQmz7stz,Janice STFU,Drake,141,1,"590,043",,,,,,nlp_estimate,,0.529,0.6875,-6.625,0.717,True,"hip-hop, rap, rnb, hip hop, canadian, drake, pop, r&b, canada, young money"
+2026-10-04,US,26,77fL8ATR0dpUDLI0XLmDBV,Orbiter,Noah Kahan,161,15,"577,361",,,,,,nlp_estimate,,0.5,0.4875,-9.0,0.4,True,"indie, folk, singer-songwriter, acoustic, indie folk, usa, united states, pov indie, vermont, country"
+2026-10-04,US,27,41Y8xu4OoUH1wHdnQgpJky,Classic PT2,Drake,1,27,"572,188",,,,,,,,,,,,,
+2026-10-04,US,28,5qGziX9216V8hKJjGg8RtH,Last Thing You Need (from GTAVI: The Album),"Morgan Wallen, Grand Theft Auto VI",16,5,"566,845",,,,,,,,,,,,,
+2026-10-04,US,29,2SaWT781xr3hHLdbVt5DB7,Freakinâ Out,Dexter and The Moonrocks,193,13,"558,988",,,,,,nlp_estimate,,0.2,0.55,-8.0,0.667,True,"emo, alternative rock, post-grunge, alternative, space rock, indie rock, grunge, country rock, american, blues rock"
+2026-10-04,US,30,6pk6E0SZxILzfaAGFngxEs,Willing and Able,Noah Kahan,161,11,"556,571",,,,,,nlp_estimate,,0.562,0.4875,-9.0,0.485,True,"indie, folk, singer-songwriter, acoustic, indie folk, usa, united states, pov indie, vermont, country"
+2026-10-04,US,31,3fRCAPMMZ8l8P9YKI6OCzD,drop dead,Olivia Rodrigo,169,1,"556,416",,,,,,nlp_estimate,,0.435,0.5900000000000001,-6.25,0.867,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,US,32,7yNf9YjeO5JXUE3JEBgnYc,Babydoll,Dominic Fike,457,1,"550,734",,,,,,nlp_estimate,,0.5,0.615,-7.0,0.286,True,"indie, indie pop, pop, alternative, american, alternative pop, hip-hop, my top songs, florida, usa"
+2026-10-04,US,33,20jbSiX29FDX4oQxBXyUEi,hate that i made you love me,Ariana Grande,127,1,"547,210",,,,,,nlp_estimate,,0.597,0.6775,-6.75,0.588,True,"pop, rnb, female vocalists, ariana grande, american, dance, r&b, nickelodeon, soul, dance-pop"
+2026-10-04,US,34,3xwMjQriBVW0OGEvNKo9c0,Been By Now,Morgan Wallen,71,1,"540,013",,,,,,nlp_estimate,,0.417,0.55,-7.0,0.5,True,"country, country pop, contemporary country, the voice, bro-country, racist, male vocalists, bro country, male vocalist, american"
+2026-10-04,US,35,58ge6dfP91o9oXMzq3XkIS,505,Arctic Monkeys,2026,13,"538,039",,,,,,nlp_estimate,,0.375,0.525,-7.25,0.538,True,"indie rock, indie, british, alternative, rock, alternative rock, britpop, garage rock, post-punk revival, post-punk"
+2026-10-04,US,36,53qkszfgztIvkFyF31GfdQ,Dreams - 2001 Remaster,Fleetwood Mac,172,9,"531,512",,,,,,nlp_estimate,,0.667,0.5900000000000001,-6.25,1.0,True,"classic rock, rock, 70s, blues, pop, blues rock, soft rock, british, fleetwood mac, 80s"
+2026-10-04,US,37,53iuhJlwXhSER5J2IYYv1W,The Fate of Ophelia,Taylor Swift,365,1,"522,599",,,,,,nlp_estimate,,0.393,0.5433333333333333,-8.0,0.543,True,"country, pop, female vocalists, singer-songwriter, acoustic, country pop, taylor swift, american, snake, alternative"
+2026-10-04,US,38,6IPwKM3fUUzlElbvKw2sKl,we fell in love in october,girl in red,366,26,"519,512",,,,,,nlp_estimate,,0.455,0.615,-7.0,0.588,True,"dream pop, indie pop, indie, bedroom pop, lo-fi, norwegian, pop, indie rock, female vocalists, norway"
+2026-10-04,US,39,6Qyc6fS4DsZjB2mRW9DsQs,Iris,The Goo Goo Dolls,942,9,"517,582",,,,,,nlp_estimate,,0.56,0.5900000000000001,-6.25,0.2,True,"rock, alternative rock, alternative, 90s, pop, pop rock, american, goo goo dolls, post-grunge, male vocalists"
+2026-10-04,US,40,0JXXNGljqupsJaZsgSbMZV,Sure Thing,Miguel,1082,8,"517,022",,,,,,nlp_estimate,,0.627,0.6625,-7.0,0.855,True,"rnb, soul, r&b, hip-hop, hip hop, pop, male vocalists, miguel, american, alternative rnb"
+2026-10-04,US,41,7ujApz6iFP3PmKIDGcaGbe,Great Expectation,SIENNA SPIRO,87,27,"516,394",,,,,,,,,,,,,
+2026-10-04,US,42,3zOYmiNOuyDL0ClxJcEJ0T,Stop The Wedding!,Ashe,29,33,"512,267",,,,,,,,,,,,,
+2026-10-04,US,43,4qW3BbQAwZsrnu8a3ZRdyT,Self Aware,Temper City,172,17,"501,000",,,,,,nlp_estimate,,0.458,0.5900000000000001,-6.25,0.5,True,"alternative, rock, los angeles, pop, alt, indie rock, american, self aware"
+2026-10-04,US,44,2oWFJJW9d1bIra3zHjR6GO,bloodstream,Alyssa Grace,103,23,"495,065",,,,,,nlp_estimate,,0.528,0.55,-8.0,0.542,True,
+2026-10-04,US,45,7qjZnBKE73H4Oxkopwulqe,back to friends,sombr,564,1,"483,781",,,,,,nlp_estimate,,0.462,0.5,-8.166666666666666,0.385,True,"indie, alternative, rock, singer-songwriter, indie rock, alternative rock, folk, usa, indie pop, american"
+2026-10-04,US,46,1OWBh1eVxUdA1Z6UA8r4nh,the feeling,Steve Lacy,84,17,"483,718",,,,,,,,,,,,,
+2026-10-04,US,47,0JTvM3WnB7C2X8LxOcnCS5,Why Donât You Say So,"Dexter and The Moonrocks, Avery Anna",1,47,"478,748",,,,,,,,,,,,,
+2026-10-04,US,48,0mflMxspEfB0VbI1kyLiAv,Stick Season,Noah Kahan,1413,1,"473,150",,,,,,nlp_estimate,,0.537,0.4875,-9.0,0.31,True,"indie, folk, singer-songwriter, acoustic, indie folk, usa, united states, pov indie, vermont, country"
+2026-10-04,US,49,70LcF31zb1H0PyJoS1Sx1r,Creep,Radiohead,855,9,"464,324",,,,,,nlp_estimate,,0.585,0.525,-7.25,0.478,True,"rock, alternative, alternative rock, indie, electronic, british, experimental, indie rock, britpop, art rock"
+2026-10-04,US,50,2RkZ5LkEzeHGRsmDqKwmaJ,Ordinary,Alex Warren,603,1,"456,797",,,,,,nlp_estimate,,0.44,0.56,-8.0,0.59,True,"pop, folk, singer-songwriter, indie, singer songwriter, indie folk, alternative, folk-pop, california, american"
+2026-10-04,World,1,3h5T5JypYU7huFiVYhv1dr,BbY WOW,"KAROL G, Judeline, rusowsky",52,1,"5,602,174",,,,,,,,,,,,,
+2026-10-04,World,2,11hcBLPtbMp4aQI6zGQLub,Patient Zero,Taylor Swift,8,1,"5,041,028",,,,,,,,,,,,,
+2026-10-04,World,3,70cHKK8bHAfJrOGVnfRG9J,Nicole Kidman,ADÃLA,29,2,"3,683,240",,,,,,,,,,,,,
+2026-10-04,World,4,6U9VpmP3dEinuezxCJ2Zg9,Ain't In LA,ADÃLA,66,2,"3,545,481",,,,,,nlp_estimate,,0.588,0.55,-8.0,0.64,True,
+2026-10-04,World,5,55pBIZO1cqoldeqpp5WR7H,the cure,Olivia Rodrigo,134,1,"3,401,553",,,,,,nlp_estimate,,0.372,0.5900000000000001,-6.25,0.619,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,World,6,0eAuGrXyGFYwur9ARUe7LJ,Earrings,Malcolm Todd,187,1,"3,090,339",,,,,,nlp_estimate,,0.484,0.55,-8.0,0.615,True,"alternative rnb, usa, indie rock, indie, queer, yo, los angeles, fav, united states, male vocalists"
+2026-10-04,World,7,4IAWZw00ZI9DLKDjesx86u,Solar Eclipse,"Drake, Don Toliver",1,7,"2,933,489",,,,,,,,,,,,,
+2026-10-04,World,8,4qW3BbQAwZsrnu8a3ZRdyT,Self Aware,Temper City,180,5,"2,878,341",,,,,,nlp_estimate,,0.458,0.5900000000000001,-6.25,0.5,True,"alternative, rock, los angeles, pop, alt, indie rock, american, self aware"
+2026-10-04,World,9,6QFCMUUq1T2Vf5sFUXcuQ7,Beauty And A Beat,"Justin Bieber, Nicki Minaj",218,1,"2,854,548",,,,,,nlp_estimate,,0.489,0.55,-8.0,0.654,True,
+2026-10-04,World,10,2009X8GyWTqyxIdzAEYW6N,The One That Got Away,Katy Perry,198,3,"2,836,716",,,,,,nlp_estimate,,0.441,0.6275000000000001,-6.5,0.7,True,"pop, female vocalists, pop rock, indie, rock, american, dance, katy perry, female vocalist, electropop"
+2026-10-04,World,11,5KTcGJKm4HgLhLt8Tc7EQ5,Draw You Out,"Noah Kahan, The Hunger Games",1,11,"2,825,547",,,,,,,,,,,,,
+2026-10-04,World,12,49j6SvuvWfbEKZKzsHCdLJ,stupid song,Olivia Rodrigo,113,1,"2,824,426",,,,,,nlp_estimate,,0.509,0.5900000000000001,-6.25,0.367,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,World,13,7qjZnBKE73H4Oxkopwulqe,back to friends,sombr,564,1,"2,735,813",,,,,,nlp_estimate,,0.462,0.5,-8.166666666666666,0.385,True,"indie, alternative, rock, singer-songwriter, indie rock, alternative rock, folk, usa, indie pop, american"
+2026-10-04,World,14,6Qyc6fS4DsZjB2mRW9DsQs,Iris,The Goo Goo Dolls,1114,8,"2,581,015",,,,,,nlp_estimate,,0.56,0.5900000000000001,-6.25,0.2,True,"rock, alternative rock, alternative, 90s, pop, pop rock, american, goo goo dolls, post-grunge, male vocalists"
+2026-10-04,World,15,7bxaFZ1O3cHkgLKMsdC3xR,Loser,Tame Impala,64,1,"2,565,685",,,,,,nlp_estimate,,0.366,0.525,-7.25,0.217,True,"psychedelic rock, psychedelic, indie rock, australian, rock, indie, neo-psychedelia, psychedelic pop, alternative, space rock"
+2026-10-04,World,16,7scFxt9VhL4FJwuPSfRlfN,Choosin' Texas,Ella Langley,275,8,"2,525,132",,,,,,nlp_estimate,,0.5,0.55,-7.0,0.647,True,"country, singer-songwriter, country rock, southern rock, country pop, alabama, outlaw country, sexy, female vocalists, american"
+2026-10-04,World,17,2QjOHCTQ1Jl3zawyYOpxh6,Sweater Weather,The Neighbourhood,2315,12,"2,517,321",,,,,,nlp_estimate,,0.56,0.5766666666666667,-6.833333333333333,0.444,True,"indie, indie rock, indie pop, rock, alternative, alternative rock, 10s, american, pop, male vocalists"
+2026-10-04,World,18,20jbSiX29FDX4oQxBXyUEi,hate that i made you love me,Ariana Grande,127,1,"2,507,503",,,,,,nlp_estimate,,0.597,0.6775,-6.75,0.588,True,"pop, rnb, female vocalists, ariana grande, american, dance, r&b, nickelodeon, soul, dance-pop"
+2026-10-04,World,19,4WFgvKVfEhb3IUAFGrutTR,Love Me Not,Ravyn Lenae,563,5,"2,466,015",,,,,,nlp_estimate,,0.585,0.6,-8.0,0.556,True,"rnb, soul, neo-soul, alternative rnb, electronic, united states, chicago, female vocalists, 4, illinois"
+2026-10-04,World,20,7so0lgd0zP2Sbgs2d7a1SZ,Die With A Smile,"Lady Gaga, Bruno Mars",778,1,"2,448,003",,,,,,nlp_estimate,,0.518,0.55,-8.0,0.286,True,lady gaga
+2026-10-04,World,21,7ujApz6iFP3PmKIDGcaGbe,Great Expectation,SIENNA SPIRO,87,17,"2,434,138",,,,,,,,,,,,,
+2026-10-04,World,22,5b5cPscqVEMChvDqscVw26,Training Season,Dua Lipa,220,7,"2,431,087",,,,,,nlp_estimate,,0.6005,0.73,-5.75,0.554,True,"pop, synthpop, electropop, british, female vocalists, dance-pop, nu-disco, dance, disco, dance pop"
+2026-10-04,World,23,7yNf9YjeO5JXUE3JEBgnYc,Babydoll,Dominic Fike,314,1,"2,426,589",,,,,,nlp_estimate,,0.5,0.615,-7.0,0.286,True,"indie, indie pop, pop, alternative, american, alternative pop, hip-hop, my top songs, florida, usa"
+2026-10-04,World,24,53iuhJlwXhSER5J2IYYv1W,The Fate of Ophelia,Taylor Swift,365,1,"2,405,262",,,,,,nlp_estimate,,0.393,0.5433333333333333,-8.0,0.543,True,"country, pop, female vocalists, singer-songwriter, acoustic, country pop, taylor swift, american, snake, alternative"
+2026-10-04,World,25,0kosUz0jePvjiz4ctmR6wL,Dai Dai,"Shakira, Burna Boy",135,1,"2,385,198",,,,,,nlp_estimate,,0.0,0.55,-8.0,0.0,True,
+2026-10-04,World,26,68lbSrXDORS51pmyjZv712,SWIM,BTS,197,1,"2,384,710",,,,,,nlp_estimate,,0.548,0.72,-6.125,0.435,True,"k-pop, bts, kpop, korean, pop, rap, hip hop, hip-hop, rnb, dance"
+2026-10-04,World,27,7J1uxwnxfQLu4APicE5Rnj,Billie Jean,Michael Jackson,558,1,"2,338,250",,,,,,nlp_estimate,,0.485,0.64,-6.5,0.861,True,"pop, 80s, dance, soul, funk, king of pop, legend, michael jackson, american, rock"
+2026-10-04,World,28,1qbmS6ep2hbBRaEZFpn7BX,Man I Need,Olivia Dean,409,2,"2,322,971",,,,,,nlp_estimate,,0.533,0.61,-7.333333333333333,0.893,True,"soul, rnb, pop, indie, female vocalists, pop soul, british, want to see live, alternative rnb, mother earth"
+2026-10-04,World,29,3QGsuHI8jO1Rx4JWLUh9jd,Treat You Better,Shawn Mendes,764,4,"2,270,383",,,,,,nlp_estimate,,0.425,0.51,-9.0,0.385,True,"pop, canadian, folk, male vocalists, acoustic, singer-songwriter, canada, shawn mendes, sexy, no talent"
+2026-10-04,World,30,2RkZ5LkEzeHGRsmDqKwmaJ,Ordinary,Alex Warren,603,1,"2,226,687",,,,,,nlp_estimate,,0.44,0.56,-8.0,0.59,True,"pop, folk, singer-songwriter, indie, singer songwriter, indie folk, alternative, folk-pop, california, american"
+2026-10-04,World,31,003vvx7Niy0yvhvHt4a68B,Mr. Brightside,The Killers,1877,25,"2,215,365",,,,,,nlp_estimate,,0.433,0.5766666666666667,-6.833333333333333,0.615,True,"indie, indie rock, rock, alternative, alternative rock, american, the killers, pop, new wave, post-punk revival"
+2026-10-04,World,32,2lpygKqzPFtItQ4ss3cgfb,Cinderella,"Mac Miller, Ty Dolla $ign",136,18,"2,194,566",,,,,,nlp_estimate,,0.361,0.55,-8.0,0.621,True,
+2026-10-04,World,33,5qqabIl2vWzo9ApSC317sa,Wonderwall - Remastered,Oasis,1078,1,"2,171,236",,,,,,nlp_estimate,,0.5,0.525,-7.25,0.5,True,"britpop, rock, british, alternative, indie, alternative rock, 90s, indie rock, oasis, manchester"
+2026-10-04,World,34,3zOYmiNOuyDL0ClxJcEJ0T,Stop The Wedding!,Ashe,25,32,"2,151,620",,,,,,,,,,,,,
+2026-10-04,World,35,3qhlB30KknSejmIvZZLjOD,End of Beginning,Djo,959,1,"2,123,492",,,,,,nlp_estimate,,0.364,0.55,-8.0,0.667,True,"psychedelic pop, indie pop, psychedelic, indie, indie rock, neo-psychedelia, psychedelic rock, stranger things, american, usa"
+2026-10-04,World,36,21IYMdzTrzSe191Cy5eMap,Sailor Song,Gigi Perez,776,5,"2,099,707",,,,,,nlp_estimate,,0.5,0.52,-8.75,0.276,True,"bedroom pop, singer-songwriter, folk, indie, my top songs, pop, acoustic, indie pop, queer, usa"
+2026-10-04,World,37,1JSTJqkT5qHq8MDJnJbRE1,Every Breath You Take,The Police,1814,6,"2,089,506",,,,,,nlp_estimate,,0.5,0.5900000000000001,-6.25,0.64,True,"rock, new wave, classic rock, 80s, pop, british, reggae, post-punk, pop rock, the police"
+2026-10-04,World,38,3oTuTpF1F3A7rEC6RKsMRz,Raindance,"Dave, Tems",304,5,"2,069,545",,,,,,nlp_estimate,,0.521,0.55,-8.0,0.7,True,
+2026-10-04,World,39,3fRCAPMMZ8l8P9YKI6OCzD,drop dead,Olivia Rodrigo,169,1,"2,059,676",,,,,,nlp_estimate,,0.435,0.5900000000000001,-6.25,0.867,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-10-04,World,40,50GVx8sCc1TDKHXumgYqEO,Cold Shoulder,"Drake, Don Toliver, Yebba",1,40,"2,010,166",,,,,,,,,,,,,
+2026-10-04,World,41,6dOtVTDdiauQNBQEDOtlAB,BIRDS OF A FEATHER,Billie Eilish,869,1,"1,973,213",,,,,,nlp_estimate,,0.569,0.615,-7.0,0.385,True,"pop, indie pop, electropop, art pop, alternative, female vocalists, indie, electronic, alternative rnb, american"
+2026-10-04,World,42,70LcF31zb1H0PyJoS1Sx1r,Creep,Radiohead,1037,22,"1,967,446",,,,,,nlp_estimate,,0.585,0.525,-7.25,0.478,True,"rock, alternative, alternative rock, indie, electronic, british, experimental, indie rock, britpop, art rock"
+2026-10-04,World,43,0JXXNGljqupsJaZsgSbMZV,Sure Thing,Miguel,661,14,"1,960,734",,,,,,nlp_estimate,,0.627,0.6625,-7.0,0.855,True,"rnb, soul, r&b, hip-hop, hip hop, pop, male vocalists, miguel, american, alternative rnb"
+2026-10-04,World,44,2j7wI9QWrP8cjKDdOLVQTU,Babylon,Taylor Swift,8,4,"1,960,202",,,,,,,,,,,,,
+2026-10-04,World,45,1mKXFLRA179hdOWQBwUk9e,Just Give Me a Reason,"P!nk, Nate Ruess",129,45,"1,945,613",,,,,,,,,,,,,
+2026-10-04,World,46,7e4zDInS6tA2jwzphvs2Ay,Jamaican (Bam Bam),"HUGEL, SOLTO (FR)",183,21,"1,909,756",,,,,,nlp_estimate,,0.368,0.55,-8.0,1.0,True,
+2026-10-04,World,47,7MXVkk9YMctZqd1Srtv4MB,Starboy,"The Weeknd, Daft Punk",2290,1,"1,909,630",,,,,,nlp_estimate,,0.0,0.55,-8.0,0.0,True,"daft punk, mistagged artist, the weeknd"
+2026-10-04,World,48,7CyPwkp0oE8Ro9Dd5CUDjW,One Of The Girls,"The Weeknd, JENNIE, Lily-Rose Depp",1091,2,"1,905,403",,,,,,nlp_estimate,,0.6168,0.6433,-7.1667,0.775,True,"rnb, electronic, dubstep, canadian, prog-rnb, pop, r&b, alternative rnb, soul, hip-hop"
+2026-10-04,World,49,67DgVQlvQ0qilSBN1hdkKN,Quebec,Drake,1,49,"1,897,025",,,,,,,,,,,,,
+2026-10-04,World,50,7uxkx8HPBYkJKcimOyggUM,Cleveland!,Taylor Swift,8,2,"1,888,122",,,,,,,,,,,,,
