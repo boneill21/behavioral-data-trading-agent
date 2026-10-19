@@ -15,6 +15,10 @@ load_dotenv(verbose=True)
 ROOT = str(Path(__file__).resolve().parent)
 sys.path.append(ROOT)
 
+from harness.snapshot_fix import install as install_snapshot_fix
+install_snapshot_fix()
+import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
+
 from finagent.registry import DATASET, ENVIRONMENT, PROVIDER, PROMPT, MEMORY, PLOTS
 from finagent.asset import ASSET
 from finagent.utils.misc import update_data_root
@@ -50,6 +54,9 @@ def parse_args():
     parser.add_argument("--trading_record_path", type=str, default=None)
     parser.add_argument("--if_train", action="store_true", default=False)
     parser.add_argument("--if_valid", action="store_true", default=True)
+    # --if_valid can never be switched off; --no_valid runs training only
+    # (harness/run_arm.py trains once per arm, then evaluates each repeat).
+    parser.add_argument("--no_valid", dest="if_valid", action="store_false")
 
     # valid
     # parser.add_argument("--if_load_memory", action="store_true", default=True)
@@ -230,6 +237,8 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
 
     # plot kline
     kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir, mode=mode)
+    if kline_path is None:
+        raise RuntimeError(f"Kline chart failed to render for {info['date']}; see the error printed above.")
     params.update({
         "kline_path": kline_path
     })
@@ -321,10 +330,13 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
                                        provider=provider)
 
     # plot trading
-    if len(trading_records["date"]) <= 0:
+    # plot_trading drops the latest record, so it needs two to draw anything.
+    if len(trading_records["date"]) < 2:
         trading_path = None
     else:
         trading_path = plots.plot_trading(records=trading_records, info=info, save_dir=save_dir)
+        if trading_path is None:
+            raise RuntimeError(f"Trading chart failed to render for {info['date']}; see the error printed above.")
     params.update({
         "trading_path": trading_path
     })

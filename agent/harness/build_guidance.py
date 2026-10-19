@@ -136,15 +136,23 @@ def _verbalise(row: pd.Series) -> str:
     return "\n".join(lines)
 
 
-def config_dates(config: Path) -> dict[str, str]:
-    """Read the *_date assignments from an experiment config without running it."""
-    dates = {}
+def config_literals(config: Path) -> dict:
+    """Read the top-level literal assignments (dates, asset, costs...) from an
+    experiment config without running it. A plain reference to an earlier
+    name (`look_back_days = long_term_past_date_range`) is followed; other
+    non-literal values are skipped."""
+    values = {}
     for node in ast.parse(config.read_text()).body:
         if (isinstance(node, ast.Assign) and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name)
-                and node.targets[0].id.endswith("_date")):
-            dates[node.targets[0].id] = ast.literal_eval(node.value)
-    return dates
+                and isinstance(node.targets[0], ast.Name)):
+            if isinstance(node.value, ast.Name) and node.value.id in values:
+                values[node.targets[0].id] = values[node.value.id]
+                continue
+            try:
+                values[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                continue
+    return values
 
 
 def build(asset: str, start: str, end: str, calib_end: str,
@@ -209,7 +217,7 @@ def main():
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
                         help="experiment config to take the dates from")
     args = parser.parse_args()
-    dates = config_dates(args.config)
+    dates = config_literals(args.config)
     frame = build(args.asset, dates["train_start_date"], dates["valid_end_date"],
                   calib_end=dates["train_end_date"])
     print("\n--- sample row as the prompt will render it ---")

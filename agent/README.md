@@ -35,6 +35,12 @@ agent/
 │   └── processor/   upstream feature-processing configs
 ├── harness/
 │   ├── build_guidance.py  Data Pipelining features -> guidance parquet
+│   ├── fetch_prices.py    SPY daily prices for the agent
+│   ├── build_strategy_records.py  strategy performance records (training window)
+│   ├── stub_news.py       placeholder news, smoke tests only
+│   ├── snapshot_fix.py    chart rendering fix, installed by main.py
+│   ├── seeded_provider.py per-run seed and temperature
+│   ├── run_arm.py         train once per arm, then the evaluation repeats
 │   ├── check_arms.py      asserts the arms are comparable
 │   ├── evaluate.py        InvestorBench-protocol scoring + contrasts
 │   ├── test_evaluate.py   checks the scorer against a replica of the env
@@ -42,7 +48,7 @@ agent/
 ├── tools/           upstream data download scripts (unmodified) + echarts 5.4.3
 ├── datasets/        built inputs (gitignored)
 ├── workdir/         run outputs (gitignored)
-└── main.py          upstream entry point, two lines changed
+└── main.py          upstream entry point, lightly changed (see VENDOR.md)
 ```
 
 `finagent/utils/file_utils.py::get_project_root()` resolves to this `agent/`
@@ -51,33 +57,35 @@ at the repository root. Do not move `finagent/` without re-checking that.
 
 ## Setup
 
+The agent has its own environment, `agent/.venv`, separate from the
+repository-root `venv/` the data pipeline uses. FinAgent needs older pins
+(`pandas<3`, `beautifulsoup4<4.13`) that the pipeline should not be held to.
+Tested with Python 3.12 on macOS (Intel) with Google Chrome installed.
+
 ```bash
-# 1. Environment. Python 3.10 — upstream pins it, and pandas_ta is unhappy
-#    on newer versions.
-conda create -n finagent python=3.10
-conda activate finagent
+# 1. Environment (from agent/). Gitignored.
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
 
-# 2. Platform prerequisite for the news scraping path.
-#    linux: apt-get update && apt-get install -y libmagic-dev
-#    macOS: pip install python-magic-bin==0.4.14
+# 2. Packages. requirements-agent.txt is the full list; the smoke test ran
+#    without its news-scraping group (langchain-community, unstructured,
+#    playwright), which only the upstream news downloader imports.
+.venv/bin/python -m pip install -r requirements-agent.txt
 
-# 3. FAISS. Try pip first; fall back to conda if the wheel is unavailable.
-pip install faiss-cpu || \
-  conda install -c pytorch faiss-cpu=1.7.4 mkl=2021 blas=1.0=mkl
-
-# 4. Everything else.
-pip install -r requirements-agent.txt
-playwright install          # + `playwright install-deps` on linux
-
-# 5. Keys.
-cp .env.example ../.env     # then fill it in; ../.env is gitignored
+# 3. Key. FinAgent reads OPENAI_API_KEY from the repository-root .env
+#    (gitignored). See .env.example.
 ```
+
+Charts are rendered in headless Chrome through Selenium, which fetches a
+matching chromedriver itself. `main.py` installs
+[`harness/snapshot_fix.py`](harness/snapshot_fix.py) so this works from under
+`~/Desktop` (see VENDOR.md).
 
 Verify the install before touching anything else:
 
 ```bash
-python -c "import finagent.registry, faiss, mmengine, pyecharts; print('imports OK')"
-python harness/check_arms.py
+.venv/bin/python harness/check_templates.py   # Stage 0, includes an environment check
+.venv/bin/python harness/check_arms.py
 ```
 
 ## Prompts and the Stage 0 check
@@ -91,8 +99,8 @@ change from the printed text.
 **Stage 0** checks them offline, with no API calls:
 
 ```bash
-python harness/check_templates.py                     # exit 0 = no FAIL
-python harness/check_templates.py --show valid/decision   # read one resolved prompt
+.venv/bin/python harness/check_templates.py                        # exit 0 = no FAIL
+.venv/bin/python harness/check_templates.py --show valid/decision  # read one resolved prompt
 ```
 
 It targets failures FinAgent doesn't report: placeholders sent to the model as
@@ -132,27 +140,54 @@ model, recompute all three rows from that model's cutoff.
 
 ## Running
 
+All inputs are built from the experiment config's dates. Run from `agent/`:
+
 ```bash
-# Build the treatment input from the pipeline's feature matrix. Dates come from
-# the treatment config; sentiment cut points from its training window only.
-python harness/build_guidance.py            # --config to use another experiment config
+# Inputs (datasets/ and res/strategy_record/ are gitignored).
+.venv/bin/python harness/fetch_prices.py            # SPY daily prices, yfinance
+.venv/bin/python harness/build_guidance.py          # treatment input; sentiment cut points from training only
+.venv/bin/python harness/build_strategy_records.py  # strategy records FinAgent requires, training window only
 
-# Download prices and news for the agent (both arms use these identically).
-python tools/download_prices.py --config configs/downloader/prices/<cfg>.py
-python tools/download_news.py   --config configs/downloader/news/<cfg>.py
-python tools/data_process.py
+# Checks, then the runs.
+.venv/bin/python harness/check_templates.py
+.venv/bin/python harness/check_arms.py
+.venv/bin/python harness/run_arm.py --arm control     # train once, then 5 evaluation repeats
+.venv/bin/python harness/run_arm.py --arm data
+```
 
-# Confirm the arms are still comparable, then run both.
-python harness/check_arms.py
-python main.py --config configs/exp/trading/SPY.py
-python main.py --config configs/exp/trading/control_SPY.py
+[`harness/run_arm.py`](harness/run_arm.py) trains each arm **once**
+(`SPY_<arm>_train`), then runs each evaluation repeat (`SPY_<arm>_run<k>`) from
+its own copy of that training memory, with seed `k`. It sets all four tags per
+run, checks the memory actually reloaded (FinAgent's loader swallows errors),
+and skips finished stages, so a crashed arm resumes with the same command.
+
+This is a **pre-registered design choice**: the repeats measure variability in
+the evaluation period given one training history, not variability between
+training histories. It removes 12 of 15 training runs, about 19% of the API
+cost. Also, FinAgent's 5-step "recent history" buffer is not saved with
+memory, so each repeat starts evaluation with it empty; the long-term memories
+carry over in full.
+
+**No news source yet.** The configs read `datasets/news/`, which does not
+exist, so a scored run fails until one is chosen. For a smoke test only,
+`harness/stub_news.py` writes one labelled placeholder item per day to
+`datasets/news_stub/`, which a run has to opt into:
+
+```bash
+.venv/bin/python harness/stub_news.py
+T=SPY_control_smoke
+.venv/bin/python -W ignore main.py --config configs/exp/trading/control_SPY.py --if_train \
+  --cfg-options tag=$T dataset.tag=$T memory.tag=$T plots.tag=$T \
+  dataset.news_path=datasets/news_stub \
+  train_environment.start_date=2023-09-18 train_environment.end_date=2023-09-22 \
+  valid_environment.start_date=2023-11-01 valid_environment.end_date=2023-11-07
 ```
 
 Score every finished run against buy-and-hold:
 
 ```bash
-python harness/evaluate.py            # writes workdir/evaluation/report.md
-python harness/test_evaluate.py       # the evaluator's own checks
+.venv/bin/python harness/evaluate.py        # writes workdir/evaluation/report.md
+.venv/bin/python harness/test_evaluate.py   # the evaluator's own checks
 ```
 
 ## Evaluation: InvestorBench protocol
@@ -203,16 +238,16 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
 
 ### Protocol items to set before the first scored run
 
-- **Temperature.** InvestorBench fixes 0.6. `finagent/provider/provider.py`
-  hardcodes `temperature=1.0` and nothing overrides it. Matching them means
-  patching the vendored provider, which should be recorded in `VENDOR.md` first.
-- **Seed.** The same function hardcodes `seed=42`. Repeats that don't vary it
-  may be one run duplicated, and the bootstrap would then treat LLM variability
-  as zero. The evaluator warns when an arm's runs share identical value paths.
-- **Per-run tags.** `memory.tag`, `plots.tag` and `dataset.tag` are fixed when
-  the config is parsed. Overriding only the top-level `tag` gives each repeat a
-  separate records folder but a *shared* memory folder, which would contaminate
-  runs. Each repeat needs all four tags set to `<ASSET>_<arm>_run<k>`.
+- **Temperature.** InvestorBench fixes 0.6; the released FinAgent uses 1.0.
+  Both configs now set it explicitly (`provider.temperature`, via
+  `harness/seeded_provider.py`) and keep 1.0 until this is decided.
+- **Seed (handled).** FinAgent hardcodes `seed=42` for every call; with shared
+  training memory the repeats could then come out near-identical.
+  `run_arm.py` gives repeat `k` seed `k`. The evaluator still warns if an
+  arm's runs share identical value paths.
+- **Per-run tags (handled).** `memory.tag`, `plots.tag` and `dataset.tag` are
+  fixed when the config is parsed, so overriding only `tag` would share one
+  memory folder between repeats. `run_arm.py` sets all four.
 - **Operating costs.** The abstract promises returns net of "trading and
   operating costs". The evaluator deducts trading costs only. API spend per run
   is not small next to a $10k book, so decide whether to deduct it or report it

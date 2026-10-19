@@ -25,9 +25,15 @@ other than what was intended, so a run "works" and the result is quietly wrong.
     is retrieved during evaluation                      end and evaluation start
   missing echarts.min.js turns every chart into        the asset exists
     "There is no figure" without an error
+  a chart that fails to render does the same          main.py installs harness/snapshot_fix
+                                                        and refuses a missing chart
+  bs4 >= 4.13 deletes an attribute set to None, so    this interpreter's bs4 keeps it
+    "no trading chart yet" crashes the first step
 
-Usage (from agent/):  python harness/check_templates.py
-                      python harness/check_templates.py --show valid/decision
+Usage (from agent/, with the agent's own interpreter, since the bs4 check tests
+the environment that will run the agent):
+                      .venv/bin/python harness/check_templates.py
+                      .venv/bin/python harness/check_templates.py --show valid/decision
 Exit 0 = no FAIL. WARN lines do not fail the check.
 
 Needs only beautifulsoup4 (already a finagent dependency) and numpy.
@@ -40,6 +46,7 @@ import ast
 import json
 import re
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -284,6 +291,22 @@ def check_main_and_assets(report: Report):
         report.fail("charts", f"{echarts.relative_to(AGENT)} is missing. PlotsInterface copies "
                     "it before every chart inside try/except, so every chart silently becomes "
                     "'There is no figure'. Not in the upstream release; fetch echarts@5.4.3.")
+    if "install_snapshot_fix()" not in main:
+        report.fail("main.py", "harness/snapshot_fix is not installed. On macOS the Selenium "
+                    "Chrome cannot read ~/Desktop, so every chart fails and is swallowed")
+    for plot in ("Kline", "Trading"):
+        if f'raise RuntimeError(f"{plot} chart failed to render' not in main:
+            report.fail("main.py", f"a failed {plot.lower()} chart is not refused; FinAgent would "
+                        "silently send 'There is no figure' instead")
+    # FinAgent deep-copies every module (finagent/asset/base.py::get_module), and
+    # it is copied tags whose attributes vanish when set to None.
+    probe = deepcopy(BeautifulSoup('<img src="x">', "html.parser")).find("img")
+    probe["src"] = None
+    if "src" not in probe.attrs:
+        import bs4
+        report.fail("environment", f"beautifulsoup4 {bs4.__version__} deletes an attribute set "
+                    "to None; FinAgent's first step then crashes with KeyError: 'src'. "
+                    "Install beautifulsoup4<4.13 (requirements-agent.txt).")
 
 
 def check_key_sources(report: Report):

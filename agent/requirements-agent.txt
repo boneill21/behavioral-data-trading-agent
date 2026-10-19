@@ -25,7 +25,10 @@ python-dotenv
 json5
 backoff
 requests
-beautifulsoup4
+# <4.13: from 4.13, `tag["src"] = None` DELETES the attribute. FinAgent sets
+# src=None for "no chart yet" (first step) and then reads tag.attrs["src"],
+# so newer versions crash the high-level reflection with KeyError: 'src'.
+beautifulsoup4<4.13
 lxml
 pytz
 tqdm

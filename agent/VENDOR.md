@@ -39,17 +39,34 @@ the TradeMaster repository. It is the reference implementation of Zhang et al.
 ## Local modifications
 
 Only `main.py`, which is adapted from upstream `tools/finagent/main.py`. The
-complete diff is three lines:
+complete diff:
 
 ```diff
 -ROOT = str(Path(__file__).resolve().parents[2])
 +ROOT = str(Path(__file__).resolve().parent)
++
++from harness.snapshot_fix import install as install_snapshot_fix
++install_snapshot_fix()
++import harness.seeded_provider  # registers SeededOpenAIProvider
 
 -default=os.path.join(ROOT, "configs", "finagent", "exp", "trading", "AAPL.py")
 +default=os.path.join(ROOT, "configs", "exp", "trading", "SPY.py")
++
++parser.add_argument("--no_valid", dest="if_valid", action="store_false")
 
 -    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir)
 +    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir, mode=mode)
++    if kline_path is None:
++        raise RuntimeError(...)
+
+-    if len(trading_records["date"]) <= 0:
++    # plot_trading drops the latest record, so it needs two to draw anything.
++    if len(trading_records["date"]) < 2:
+         trading_path = None
+     else:
+         trading_path = plots.plot_trading(records=trading_records, info=info, save_dir=save_dir)
++        if trading_path is None:
++            raise RuntimeError(...)
 ```
 
 The third is a **lookahead fix**. `finagent/plots/kline.py::plot_kline` cuts
@@ -59,6 +76,36 @@ Kline image, including in evaluation, showed the next `look_forward_days`
 (14) trading days to the vision model. Training charts still show them, by
 design: the training templates are hindsight learning.
 `harness/check_templates.py` fails if the argument is removed.
+
+The rest make **chart failures loud**. `PlotsInterface` catches any rendering
+error, prints it and returns `None`, and `finagent/prompt/custom.py` then sends
+"There is no figure as it is trading initialised." in place of the image. So a
+broken chart setup runs the whole study without charts and nothing fails.
+Found in the first smoke test:
+
+- On macOS, the Chrome that `snapshot-selenium` starts cannot read
+  `~/Desktop`, so every chart failed. `harness/snapshot_fix.py` renders from a
+  temporary directory instead, and reuses one Chrome rather than leaking one
+  per chart. `main.py` installs it at startup; nothing installed is edited.
+- `main.py` now raises if either chart comes back `None`.
+- The trading chart drops its latest record, so on day 2 (one record) it had
+  nothing to plot and raised inside the `try`. The released code therefore
+  already sent "no figure" on day 2, by accident. `< 2` makes that explicit,
+  so the new check does not fire on it.
+
+`harness/check_templates.py` fails if the snapshot fix or either check is
+removed.
+
+`--no_valid` exists because `--if_valid` is `store_true` with `default=True`,
+so evaluation could never be switched off. `harness/run_arm.py` uses it to
+train each arm once.
+
+**Seed and temperature.** `finagent/provider/provider.py::create_completion`
+defaults to `temperature=1.0, seed=42`, and no caller overrides them, so every
+call in every run used seed 42. `harness/seeded_provider.py` subclasses
+`OpenAIProvider` (registered as `SeededOpenAIProvider`, which both configs use)
+and takes both from the config, so each repeat can have its own seed. The
+vendored provider is not edited.
 
 ## Vendored asset: echarts
 
@@ -89,6 +136,18 @@ change, record the change here first so the protocol stays auditable.
   `configs/finagent/openai_config.json`. Our layout uses the former, and its
   `key_var` is the standard `OPENAI_API_KEY` rather than upstream's
   `OA_OPENAI_KEY`.
+- **Unpinned dependencies.** Upstream pins nothing. It needs
+  `beautifulsoup4<4.13`: from 4.13, a deep-copied tag loses an attribute set
+  to `None`, and FinAgent sets the trading chart's `src` to `None` on the
+  first step, then reads it back, so the first high-level reflection crashes
+  with `KeyError: 'src'`. Pinned in `requirements-agent.txt`, and checked by
+  Stage 0. The agent runs in its own `agent/.venv` so these pins don't
+  constrain the data pipeline.
+- **No strategy records.** The run reads performance records for four
+  technical strategies and buy-and-hold from `res/strategy_record/`, and exits
+  without them (the Appendix F templates never display them). Upstream ships neither the files nor the code that made
+  them. `harness/build_strategy_records.py` writes them from the training
+  window only.
 
 ## Refreshing
 

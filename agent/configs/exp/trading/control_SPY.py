@@ -132,4 +132,7 @@ high_level_reflection = dict(
 )
 decision = dict(type="DecisionTrading", model="gpt-4o-2024-08-06")
 
-provider = dict(type="OpenAIProvider", provider_cfg_path="configs/openai_config.json")
+# Seed and temperature per run (harness/seeded_provider.py). run_arm.py sets
+# provider.seed to the repeat number; 1.0 is the released default temperature.
+provider = dict(type="SeededOpenAIProvider", provider_cfg_path="configs/openai_config.json",
+                seed=42, temperature=1.0)

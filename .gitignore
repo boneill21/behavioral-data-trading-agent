@@ -32,3 +32,4 @@ agent/res/strategy_record/
 
 # Reference papers and proposal drafts — kept locally, not part of the codebase.
 Ben-Oneill 2/
+agent/.venv/
