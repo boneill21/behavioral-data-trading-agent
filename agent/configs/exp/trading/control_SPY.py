@@ -20,8 +20,11 @@ tool_params_dir = "res/strategy_record/trading"
 tool_use_best_params = True
 tag = f"{selected_asset}_control"
 
-initial_amount = 1e4
-transaction_cost_pct = 1e-3
+# $1M so one SPY share (~$760) is a negligible slice of the portfolio, and
+# 1 bp per trade, about SPY's real cost (sub-cent spread, regulatory fees on
+# sales, negligible impact). The released AAPL config used $10k and 10 bp.
+initial_amount = 1e6
+transaction_cost_pct = 1e-4
 
 trader_preference = "aggressive_trader"
 train_start_date = "2022-10-01"

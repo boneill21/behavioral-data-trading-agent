@@ -343,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=10_000)
     p.add_argument("--block", type=int, default=4, help="bootstrap block length, weeks")
     p.add_argument("--seed", type=int, default=20260924)
-    p.add_argument("--cost", type=float, default=1e-3,
+    p.add_argument("--cost", type=float, default=1e-4,
                    help="transaction cost used for buy-and-hold only if no run config states it")
     args = p.parse_args(argv)
     report = evaluate(args.workdir, args.contrast or DEFAULT_CONTRASTS, args.rf,

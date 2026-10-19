@@ -250,7 +250,8 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
   memory folder between repeats. `run_arm.py` sets all four.
 - **Operating costs.** The abstract promises returns net of "trading and
   operating costs". The evaluator deducts trading costs only. API spend per run
-  is not small next to a $10k book, so decide whether to deduct it or report it
+  (tens of dollars on gpt-4o) is negligible next to the $1M book but was not
+  next to the released $10k one; decide whether to deduct it or report it
   separately.
 - **Name collision.** FinAgent's own `finagent/metrics/metrics.py` uses `CR` for
   the *Calmar* ratio, and its `SR` scales with √(days in sample). Don't mix its
