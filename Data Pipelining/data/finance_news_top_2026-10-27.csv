@@ -1,0 +1,4 @@
+rank,title,description,url,published_at,source,entity_count,provider_sentiment_avg,sentiment_compound,sentiment_pos,sentiment_neu,sentiment_neg
+1,Official Website of Reserve Bank of India,Press Releases - Reserve Bank of India,https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63873,2026-10-27T18:15:00.000000Z,rbi.org.in,0,,0.0,0.0,1.0,0.0
+2,"Early third-quarter earnings show a 'resilient' U.S. consumer, with signs of strain",Companies from Royal Caribbean to Coca-Cola and UPS say they are seeing steady consumer spending despite high inflation.,https://www.cnbc.com/2026/10/27/q3-earnings-resilient-consumer.html,2026-10-27T18:12:20.000000Z,cnbc.com,0,,-0.0516,0.0,0.96,0.04
+3,Post share buyback announcement,https://www.dfm.ae/the-exchange/news-disclosures/disclosures/1db26715-8381-4919-af0b-5d8ad4e1d7db,https://english.mubasher.info/news/4691578/Post-share-buyback-announcement,2026-10-27T18:08:40.000000Z,english.mubasher.info,0,,0.296,0.355,0.645,0.0
