@@ -13,19 +13,23 @@ the repeats measure the variability of the EVALUATION period (LLM sampling
 given one training history), not variability between training histories.
 The repeats differ by seed (`provider.seed=k`, harness/seeded_provider.py).
 
-Also note: FinAgent's short "recent history" buffer (last 5 steps) is not
-saved with memory, so every repeat starts evaluation with it empty. The
-long-term memories are saved and reloaded in full; this script checks that.
+The long-term memories are saved and reloaded in full; this script checks
+that. (FinAgent's 5-step "recent history" buffers are not saved, but no prompt
+reads them; see harness/checkpoints.py.)
 
 Every run gets its own tag for the records, memory, plots and dataset, so no
-two runs share a folder. Finished stages are skipped, so a crashed arm can be
-re-run with the same command. Logs: workdir/trading/<tag>/run.log.
+two runs share a folder. Re-running the same command skips finished stages
+and RESUMES an unfinished one from its newest complete per-day checkpoint
+(harness/checkpoints.py), so a crash or a server outage costs at most the day
+in progress. Logs: workdir/trading/<tag>/run.log; the log of each interrupted
+attempt is kept as run.attempt<N>.log.
 
 Usage (from agent/):
     .venv/bin/python harness/run_arm.py --arm control
     .venv/bin/python harness/run_arm.py --arm data --repeats 5
 Extra config overrides for every stage (e.g. a smoke test's dates):
     ... --cfg-options dataset.news_path=datasets/news_stub train_environment.end_date=...
+Keep a pilot or test away from the real runs with --workdir workdir/pilot.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ import sys
 from pathlib import Path
 
 from build_guidance import config_literals
+from checkpoints import MEMORY_KINDS, latest_checkpoint
 
 AGENT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
@@ -47,17 +52,38 @@ ARM_CONFIGS = {
     "data": "configs/exp/trading/SPY.py",
     # "thesis": not built yet (data + Atwater thesis text).
 }
-MEMORY_KINDS = ("market_intelligence", "low_level_reflection", "high_level_reflection")
 
 
 def tag_options(tag: str) -> list[str]:
     return [f"tag={tag}", f"dataset.tag={tag}", f"memory.tag={tag}", f"plots.tag={tag}"]
 
 
+def workdir_options(workdir: Path) -> list[str]:
+    """The config copies workdir into each component when it is parsed, so set all four."""
+    rel = str(workdir.relative_to(AGENT))
+    return [f"workdir={rel}", f"dataset.workdir={rel}", f"memory.workdir={rel}", f"plots.workdir={rel}"]
+
+
+def resume_args(run_dir: Path, asset: str) -> tuple[list[str], dict[str, int] | None]:
+    """main.py arguments to continue from the newest checkpoint, and its memory sizes."""
+    found = latest_checkpoint(run_dir, asset)
+    if found is None:
+        return [], None
+    day, memory_dir, records = found
+    print(f"[{run_dir.name}] resuming at {day} from {memory_dir.relative_to(run_dir)}", flush=True)
+    return (["--checkpoint_start_date", day,
+             "--memory_path", str(memory_dir.relative_to(AGENT)),
+             "--trading_record_path", str(records.relative_to(AGENT))],
+            memory_sizes(memory_dir, asset))
+
+
 def run_main(tag: str, args: list[str], options: list[str], workdir: Path) -> None:
     run_dir = workdir / tag
     run_dir.mkdir(parents=True, exist_ok=True)
     log = run_dir / "run.log"
+    if log.exists():  # an earlier attempt was interrupted; keep its log
+        attempt = 1 + len(list(run_dir.glob("run.attempt*.log")))
+        log.rename(run_dir / f"run.attempt{attempt}.log")
     cmd = [PYTHON, "-W", "ignore", "main.py", *args, "--cfg-options", *options]
     print(f"[{tag}] {' '.join(cmd[3:])}\n[{tag}] log: {log}", flush=True)
     with open(log, "w") as out:
@@ -90,12 +116,15 @@ def main():
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--cfg-options", nargs="*", default=[],
                     help="extra key=value overrides applied to every stage")
+    ap.add_argument("--workdir", default=None,
+                    help="run folder relative to agent/ (default: the config's workdir)")
     args = ap.parse_args()
 
     config = ARM_CONFIGS[args.arm]
     cfg = config_literals(AGENT / config)
-    asset, workdir = cfg["selected_asset"], AGENT / cfg["workdir"]
-    extra = args.cfg_options
+    asset = cfg["selected_asset"]
+    workdir = (AGENT / (args.workdir or cfg["workdir"])).resolve()
+    extra = workdir_options(workdir) + args.cfg_options
 
     # 1. Train once.
     train_tag = f"{asset}_{args.arm}_train"
@@ -103,8 +132,11 @@ def main():
     if (workdir / train_tag / "train_records.json").exists():
         print(f"[{train_tag}] already trained; reusing it", flush=True)
     else:
-        run_main(train_tag, ["--config", config, "--if_train", "--no_valid"],
+        resume, loaded = resume_args(workdir / train_tag, asset)
+        run_main(train_tag, ["--config", config, "--if_train", "--no_valid", *resume],
                  tag_options(train_tag) + ["provider.seed=0"] + extra, workdir)
+        if loaded is not None:
+            check_loaded(workdir / train_tag / "run.log", loaded)
     expected = memory_sizes(train_memory, asset)
     print(f"[{train_tag}] training memory: {expected}", flush=True)
     if not all(expected.values()):
@@ -117,15 +149,17 @@ def main():
         if (run_dir / "valid_records.json").exists():
             print(f"[{tag}] already evaluated; skipping", flush=True)
             continue
-        if run_dir.exists():
-            shutil.rmtree(run_dir)          # an unfinished repeat restarts cleanly
-        memory_init = run_dir / "memory_init"
-        shutil.copytree(train_memory, memory_init)
-        run_main(tag, ["--config", config,
-                       "--memory_path", str(memory_init.relative_to(AGENT))],
+        resume, loaded = resume_args(run_dir, asset)
+        if loaded is None:
+            if run_dir.exists():
+                shutil.rmtree(run_dir)      # stopped before its first checkpoint: start over
+            memory_init = run_dir / "memory_init"
+            shutil.copytree(train_memory, memory_init)
+            resume, loaded = ["--memory_path", str(memory_init.relative_to(AGENT))], expected
+        run_main(tag, ["--config", config, *resume],
                  tag_options(tag) + [f"provider.seed={k}"] + extra, workdir)
-        check_loaded(run_dir / "run.log", expected)
-        print(f"[{tag}] done; loaded {expected}", flush=True)
+        check_loaded(run_dir / "run.log", loaded)
+        print(f"[{tag}] done; loaded {loaded}", flush=True)
 
 
 if __name__ == "__main__":

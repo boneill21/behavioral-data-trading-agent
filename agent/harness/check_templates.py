@@ -29,6 +29,8 @@ other than what was intended, so a run "works" and the result is quietly wrong.
                                                         and refuses a missing chart
   bs4 >= 4.13 deletes an attribute set to None, so    this interpreter's bs4 keeps it
     "no trading chart yet" crashes the first step
+  a resumed training run saves its final memory      main.py saves to the run's own memory/
+    over the checkpoint it loaded from                  and prunes old snapshots each day
 
 Usage (from agent/, with the agent's own interpreter, since the bs4 check tests
 the environment that will run the agent):
@@ -298,6 +300,13 @@ def check_main_and_assets(report: Report):
         if f'raise RuntimeError(f"{plot} chart failed to render' not in main:
             report.fail("main.py", f"a failed {plot.lower()} chart is not refused; FinAgent would "
                         "silently send 'There is no figure' instead")
+    if "        memory.save_local()\n" not in main:
+        report.fail("main.py", "training must save its final memory to the run's own memory/ "
+                    "folder; with memory.save_local(memory_path=cfg.memory_path) a resumed run "
+                    "writes it over the checkpoint it loaded, and run_arm.py finds none")
+    if "prune_checkpoints(memory_path)" not in main:
+        report.fail("main.py", "daily memory snapshots are not pruned (harness/checkpoints.py); "
+                    "each holds the whole memory, so a long run grows to gigabytes")
     # FinAgent deep-copies every module (finagent/asset/base.py::get_module), and
     # it is copied tags whose attributes vanish when set to None.
     probe = deepcopy(BeautifulSoup('<img src="x">', "html.parser")).find("img")

@@ -40,7 +40,10 @@ agent/
 │   ├── stub_news.py       placeholder news, smoke tests only
 │   ├── snapshot_fix.py    chart rendering fix, installed by main.py
 │   ├── seeded_provider.py per-run seed and temperature
-│   ├── run_arm.py         train once per arm, then the evaluation repeats
+│   ├── run_arm.py         train once per arm, then the evaluation repeats; resumes
+│   ├── checkpoints.py     finds the newest complete per-day checkpoint; prunes old ones
+│   ├── offline_provider.py  no-network stand-in model, for tests only
+│   ├── test_resume.py     crash-and-resume test against an uninterrupted run
 │   ├── check_arms.py      asserts the arms are comparable
 │   ├── evaluate.py        InvestorBench-protocol scoring + contrasts
 │   ├── test_evaluate.py   checks the scorer against a replica of the env
@@ -159,14 +162,23 @@ All inputs are built from the experiment config's dates. Run from `agent/`:
 (`SPY_<arm>_train`), then runs each evaluation repeat (`SPY_<arm>_run<k>`) from
 its own copy of that training memory, with seed `k`. It sets all four tags per
 run, checks the memory actually reloaded (FinAgent's loader swallows errors),
-and skips finished stages, so a crashed arm resumes with the same command.
+and skips finished stages.
+
+**Interrupted runs resume.** Re-run the same command after a crash or a model
+server outage: an unfinished stage continues from its newest complete per-day
+checkpoint ([`harness/checkpoints.py`](harness/checkpoints.py)) instead of
+starting over, so at most the day in progress is redone. The log of each
+interrupted attempt is kept as `run.attempt<N>.log`. Only the two newest memory
+snapshots are kept per run (each holds the whole memory). `--workdir
+workdir/pilot` keeps a pilot or test run away from the real ones.
+`harness/test_resume.py` crashes a run once in training and once in
+evaluation, resumes it, and checks it ends identical to an uninterrupted run.
 
 This is a **pre-registered design choice**: the repeats measure variability in
 the evaluation period given one training history, not variability between
 training histories. It removes 12 of 15 training runs, about 19% of the API
-cost. Also, FinAgent's 5-step "recent history" buffer is not saved with
-memory, so each repeat starts evaluation with it empty; the long-term memories
-carry over in full.
+cost. The long-term memories carry over in full. (FinAgent's 5-step "recent
+history" buffers are not saved, but no prompt reads them.)
 
 **No news source yet.** The configs read `datasets/news/`, which does not
 exist, so a scored run fails until one is chosen. For a smoke test only,

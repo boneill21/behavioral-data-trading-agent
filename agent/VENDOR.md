@@ -48,6 +48,8 @@ complete diff:
 +from harness.snapshot_fix import install as install_snapshot_fix
 +install_snapshot_fix()
 +import harness.seeded_provider  # registers SeededOpenAIProvider
++import harness.offline_provider  # registers OfflineTestProvider (tests only)
++from harness.checkpoints import prune as prune_checkpoints
 
 -default=os.path.join(ROOT, "configs", "finagent", "exp", "trading", "AAPL.py")
 +default=os.path.join(ROOT, "configs", "exp", "trading", "SPY.py")
@@ -67,6 +69,12 @@ complete diff:
          trading_path = plots.plot_trading(records=trading_records, info=info, save_dir=save_dir)
 +        if trading_path is None:
 +            raise RuntimeError(...)
+
+-        memory.save_local(memory_path=cfg.memory_path)
++        memory.save_local()                      # end of training
+
+         save_json(trading_records, os.path.join(trading_records_path, ...))
++        prune_checkpoints(memory_path)           # end of each day
 ```
 
 The third is a **lookahead fix**. `finagent/plots/kline.py::plot_kline` cuts
@@ -95,6 +103,22 @@ Found in the first smoke test:
 
 `harness/check_templates.py` fails if the snapshot fix or either check is
 removed.
+
+**Resuming.** Upstream already saves a checkpoint after every day (the memory
+under `memory_records/memory_<D>/`, then the records under
+`trading_records/trading_records_<D>.json`) and can restart from one
+(`--checkpoint_start_date`, `--memory_path`, `--trading_record_path`), replaying
+the recorded actions through the deterministic environment. Two changes make
+that usable for multi-day runs. Training's final memory now always goes to
+the run's own `memory/` folder; before, a run started with `--memory_path`
+saved it back over the checkpoint it had loaded. And old memory snapshots are
+pruned each day, keeping the newest two, since each holds the whole memory
+(about 9 GB per run otherwise). `harness/run_arm.py` finds the newest complete
+checkpoint (`harness/checkpoints.py`) and passes the three arguments.
+FinAgent's 5-step "recent history" buffers are not saved, but nothing outside
+`finagent/memory/interface.py` reads them, so no prompt depends on them.
+`harness/test_resume.py` proves the round trip with an offline model, and
+`harness/check_templates.py` fails if either change is removed.
 
 `--no_valid` exists because `--if_valid` is `store_true` with `default=True`,
 so evaluation could never be switched off. `harness/run_arm.py` uses it to

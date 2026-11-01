@@ -18,6 +18,8 @@ sys.path.append(ROOT)
 from harness.snapshot_fix import install as install_snapshot_fix
 install_snapshot_fix()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
+import harness.offline_provider  # noqa: F401  registers OfflineTestProvider (tests only)
+from harness.checkpoints import prune as prune_checkpoints
 
 from finagent.registry import DATASET, ENVIRONMENT, PROVIDER, PROMPT, MEMORY, PLOTS
 from finagent.asset import ASSET
@@ -137,7 +139,9 @@ def main():
                             mode = "train")
         train_save_path = os.path.join(exp_path, "train_records.json")
 
-        memory.save_local(memory_path=cfg.memory_path)
+        # Always the run's own memory/ folder: a resumed run loads from a
+        # checkpoint via --memory_path, and must not save back into it.
+        memory.save_local()
         save_json(train_records, train_save_path)
 
     if cfg.if_valid:
@@ -227,6 +231,9 @@ def run(cfg, env, plots, memory, provider, diverse_query, strategy_agents,  exp_
         memory.save_local(memory_path=memory_save_path)
 
         save_json(trading_records, os.path.join(trading_records_path, f"trading_records_{str(info['date'])}.json"))
+        # The records file above completes checkpoint info['date']; older memory
+        # snapshots are then redundant (harness/checkpoints.py).
+        prune_checkpoints(memory_path)
 
     return trading_records
 
