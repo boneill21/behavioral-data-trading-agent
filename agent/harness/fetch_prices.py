@@ -7,9 +7,13 @@ timestamp, open, high, low, close, adj_close, volume.
 The range is taken from the experiment config: from well before
 train_start_date (the environment looks back `look_back_days` trading days, and
 the Kline chart needs a window) to the last available day. Prices after
-valid_end_date are kept deliberately: training-mode reflection needs 14 days of
-hindsight at the end of the training window, and evaluation-mode templates
-never see *_next_* values (Stage 0 enforces that).
+valid_end_date are kept deliberately: training-mode reflection needs
+long_term_next_date_range steps of hindsight at the end of the training window,
+and evaluation-mode templates never see *_next_* values (Stage 0 enforces that).
+
+The file is always daily. With `bar = "week"` in the config, harness/build_weekly.py
+then makes the weekly bars the agent reads, and checks it has look_back_days
+weekly bars before training starts.
 
 Run from agent/:  .venv/bin/python harness/fetch_prices.py
 """
@@ -29,9 +33,15 @@ log = logging.getLogger(__name__)
 
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "datasets" / "price"
 
-# Calendar days fetched before train_start_date. 90 calendar days is ~60 trading
-# days, comfortably more than look_back_days (14) plus indicator warm-up.
+# Calendar days fetched before train_start_date: ~60 trading days for a daily
+# config; for a weekly one, look_back_days weeks plus a few spare.
 LEAD_DAYS = 90
+
+
+def lead_days(cfg: dict) -> int:
+    if cfg.get("bar") == "week":
+        return max(LEAD_DAYS, (int(cfg["look_back_days"]) + 6) * 7)
+    return LEAD_DAYS
 
 
 def fetch(asset: str, start: str) -> pd.DataFrame:
@@ -58,11 +68,11 @@ def main():
 
     cfg = config_literals(args.config)
     asset = cfg["selected_asset"]
-    start = (pd.Timestamp(cfg["train_start_date"]) - pd.Timedelta(days=LEAD_DAYS)).strftime("%Y-%m-%d")
+    start = (pd.Timestamp(cfg["train_start_date"]) - pd.Timedelta(days=lead_days(cfg))).strftime("%Y-%m-%d")
     frame = fetch(asset, start)
 
     before = (frame["timestamp"] < cfg["train_start_date"]).sum()
-    if before < cfg["look_back_days"]:
+    if cfg.get("bar") != "week" and before < cfg["look_back_days"]:
         raise SystemExit(f"Only {before} trading days before train_start_date; "
                          f"the environment needs {cfg['look_back_days']}.")
     last = frame["timestamp"].max()

@@ -36,6 +36,8 @@ agent/
 ├── harness/
 │   ├── build_guidance.py  Data Pipelining features -> guidance parquet
 │   ├── fetch_prices.py    SPY daily prices for the agent
+│   ├── build_weekly.py    daily prices, news, guidance -> weekly bars (datasets/weekly/)
+│   ├── memory_fix.py      unique memory keys, installed by main.py
 │   ├── build_strategy_records.py  strategy performance records (training window)
 │   ├── stub_news.py       placeholder news, smoke tests only
 │   ├── snapshot_fix.py    chart rendering fix, installed by main.py
@@ -125,18 +127,27 @@ the market:
 |---|---|---|
 | evaluation start | first day of the month after the model's knowledge cutoff | 2023-11-01 |
 | evaluation end | last date every bundle feature has data | 2026-08-12 (GDELT tone ends here until the backfill) |
-| training | the 12 months ending at least one calendar month before evaluation | 2022-10-01 → 2023-10-01 |
+| training | the 12 months ending at least 15 weeks before evaluation | 2022-07-15 → 2023-07-15 |
 
 Why each one:
 
 - **After the cutoff.** A model scored on a period it read about in pretraining
   can trade from memory. That inflates every arm and, worse, gives it no reason
   to use the guidance. Training may sit before the cutoff.
-- **The gap.** Training reflections are written with 14 trading days of
-  hindsight and are retrieved during evaluation, so evaluation must start at
-  least 16 business days after training ends (Stage 0 enforces it; here 22).
-- **Length.** The bootstrap resamples 4-week blocks. This window (~700 trading days) gives about
-  35 of them.
+- **The gap.** Training reflections are written with 14 weeks of hindsight
+  and are retrieved during evaluation, so evaluation must start at least 15
+  weeks (105 days) after training ends (Stage 0 enforces it; here 109 days).
+- **Length.** The bootstrap resamples 4-week blocks. This window (145 weekly
+  bars) gives about 36 of them.
+
+**One step is one trading week.** The agent decides once a week, after the
+week's last close, on weekly bars (`harness/build_weekly.py`): the poster's
+design, the behavioural data's own cadence, and about a fifth of the model
+calls of daily steps. The number of weekly returns behind the primary outcome
+(mean weekly net return) is the same either way. Horizons are 1, 4 and 14
+weeks; 14 is also the chart window and the decision history, because FinAgent
+computes its strategy signals on the chart's rows and three of them need 15.
+This departs from FinAgent and InvestorBench, which step daily.
 
 gpt-4o is **provisional, for smoke-testing**. If the scored runs use another
 model, recompute all three rows from that model's cutoff.
@@ -149,6 +160,7 @@ All inputs are built from the experiment config's dates. Run from `agent/`:
 # Inputs (datasets/ and res/strategy_record/ are gitignored).
 .venv/bin/python harness/fetch_prices.py            # SPY daily prices, yfinance
 .venv/bin/python harness/build_guidance.py          # treatment input; sentiment cut points from training only
+.venv/bin/python harness/build_weekly.py            # weekly bars, and news/guidance stamped to them
 .venv/bin/python harness/build_strategy_records.py  # strategy records FinAgent requires, training window only
 
 # Checks, then the runs.
@@ -183,16 +195,17 @@ history" buffers are not saved, but no prompt reads them.)
 **No news source yet.** The configs read `datasets/news/`, which does not
 exist, so a scored run fails until one is chosen. For a smoke test only,
 `harness/stub_news.py` writes one labelled placeholder item per day to
-`datasets/news_stub/`, which a run has to opt into:
+`datasets/news_stub/`; `build_weekly.py` turns it into
+`datasets/weekly/news_stub/`, which a run has to opt into:
 
 ```bash
-.venv/bin/python harness/stub_news.py
+.venv/bin/python harness/stub_news.py && .venv/bin/python harness/build_weekly.py
 T=SPY_control_smoke
 .venv/bin/python -W ignore main.py --config configs/exp/trading/control_SPY.py --if_train \
   --cfg-options tag=$T dataset.tag=$T memory.tag=$T plots.tag=$T \
-  dataset.news_path=datasets/news_stub \
-  train_environment.start_date=2023-09-18 train_environment.end_date=2023-09-22 \
-  valid_environment.start_date=2023-11-01 valid_environment.end_date=2023-11-07
+  dataset.news_path=datasets/weekly/news_stub \
+  train_environment.start_date=2023-06-02 train_environment.end_date=2023-06-30 \
+  valid_environment.start_date=2023-11-03 valid_environment.end_date=2023-12-01
 ```
 
 Score every finished run against buy-and-hold:
@@ -208,7 +221,8 @@ Runs are scored by [`harness/evaluate.py`](harness/evaluate.py) using the
 protocol of Li et al. (2025), *INVESTORBENCH* (ACL 2025):
 
 - **Metrics** (their Appendix B): Cumulative Return (CR %), Sharpe Ratio (SR),
-  Annualized Volatility (AV %), Maximum Drawdown (MDD %) on daily log returns.
+  Annualized Volatility (AV %), Maximum Drawdown (MDD %) on log returns per
+  step (weekly here, annualised with 52; the paper's steps are daily).
   CR and SR are primary, as in their Section 3.3.
 - **Repetition** (their Section 4.1): each arm is run several times, five in the
   paper. The reported trajectory is the run holding the median CR, SR, AV and MDD.

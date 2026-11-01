@@ -7,10 +7,12 @@ Decision-Making Tasks with LLM-based Agents", ACL 2025. Adopted as written:
 
   METRICS (their Appendix B; CR and SR are primary, their Section 3.3)
     CR   Cumulative Return, %      100 * sum_t r_t
-    SR   Sharpe Ratio              (mean(r) - r_f) / std(r) * sqrt(252)
-    AV   Annualized Volatility, %  100 * std(r) * sqrt(252)
+    SR   Sharpe Ratio              (mean(r) - r_f) / std(r) * sqrt(P)
+    AV   Annualized Volatility, %  100 * std(r) * sqrt(P)
     MDD  Maximum Drawdown, %       100 * max_t (peak_t - V_t) / peak_t
-    where r_t is the daily LOG return.
+    where r_t is the LOG return over one agent step and P the steps per year:
+    252 for the paper's daily steps, 52 for this study's weekly ones (read
+    from `periods_per_year` in each run's dumped config.py; 252 if absent).
 
   REPETITION (their Section 4.1)
     Each arm is run several times (five in the paper). The reported trajectory
@@ -85,7 +87,8 @@ AGENT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WORKDIR = AGENT_ROOT / "workdir" / "trading"
 
 METRICS = ("CR", "SR", "AV", "MDD")
-TRADING_DAYS = 252
+TRADING_DAYS = 252          # steps per year when a run's config does not say
+PERIODS_LINE = re.compile(r"^periods_per_year\s*=\s*(\d+)\s*$", re.MULTILINE)
 RUN_DIR = re.compile(r"^(?P<asset>[A-Za-z0-9.^-]+)_(?P<arm>[A-Za-z0-9]+)_run(?P<run>\d+)$")
 COST_LINE = re.compile(r"^transaction_cost_pct\s*=\s*([0-9.eE+-]+)\s*$", re.MULTILINE)
 
@@ -101,9 +104,10 @@ class Run:
     arm: str
     run: int
     v0: float
-    value: pd.Series      # mark-to-market value after each day's trade, by date
+    value: pd.Series      # mark-to-market value after each step's trade, by date
     price: pd.Series      # the adj_close the environment traded at, by date
     cost: float | None    # transaction_cost_pct from the run's dumped config
+    periods_per_year: int = TRADING_DAYS  # 52 for weekly steps
 
 
 def load_run(path: Path) -> tuple[float, pd.Series, pd.Series]:
@@ -130,17 +134,18 @@ def log_returns(v0: float, value: pd.Series) -> pd.Series:
     return pd.Series(np.diff(np.log(path)), index=value.index)
 
 
-def metrics(v0: float, value: pd.Series, rf: float = 0.0) -> dict[str, float]:
+def metrics(v0: float, value: pd.Series, rf: float = 0.0,
+            periods_per_year: int = TRADING_DAYS) -> dict[str, float]:
     path = np.concatenate([[v0], value.to_numpy()])
     r = np.diff(np.log(path))
     sd = r.std(ddof=1)
-    rf_daily = math.log1p(rf) / TRADING_DAYS
+    rf_step = math.log1p(rf) / periods_per_year
     peak = np.maximum.accumulate(path)
     return {
         "CR": 100.0 * r.sum(),
         # An arm that never leaves cash has zero volatility; Sharpe is undefined.
-        "SR": (r.mean() - rf_daily) / sd * math.sqrt(TRADING_DAYS) if sd > 0 else float("nan"),
-        "AV": 100.0 * sd * math.sqrt(TRADING_DAYS),
+        "SR": (r.mean() - rf_step) / sd * math.sqrt(periods_per_year) if sd > 0 else float("nan"),
+        "AV": 100.0 * sd * math.sqrt(periods_per_year),
         "MDD": 100.0 * float(((peak - path) / peak).max()),
     }
 
@@ -205,9 +210,11 @@ def discover(workdir: Path) -> list[Run]:
             continue
         v0, value, price = load_run(records)
         cfg = d / "config.py"
-        found = COST_LINE.search(cfg.read_text()) if cfg.exists() else None
+        text = cfg.read_text() if cfg.exists() else ""
+        found, periods = COST_LINE.search(text), PERIODS_LINE.search(text)
         runs.append(Run(m["asset"], m["arm"].lower(), int(m["run"]), v0, value, price,
-                        float(found.group(1)) if found else None))
+                        float(found.group(1)) if found else None,
+                        int(periods.group(1)) if periods else TRADING_DAYS))
     return runs
 
 
@@ -218,11 +225,13 @@ def _check_comparable(runs: list[Run]) -> None:
         if r.asset != ref.asset:
             raise SystemExit(f"FAIL: mixed assets ({where})")
         if not r.value.index.equals(ref.value.index):
-            raise SystemExit(f"FAIL: runs cover different trading days ({where})")
+            raise SystemExit(f"FAIL: runs cover different dates ({where})")
         if not np.allclose(r.price.to_numpy(), ref.price.to_numpy()):
             raise SystemExit(f"FAIL: runs traded at different prices ({where})")
         if r.v0 != ref.v0:
             raise SystemExit(f"FAIL: different initial amounts ({where})")
+        if r.periods_per_year != ref.periods_per_year:
+            raise SystemExit(f"FAIL: runs step at different frequencies ({where})")
     costs = {r.cost for r in runs if r.cost is not None}
     if len(costs) > 1:
         raise SystemExit(f"FAIL: runs used different transaction costs: {sorted(costs)}")
@@ -245,16 +254,18 @@ def evaluate(workdir: Path, contrasts, rf: float, n_boot: int, block: int,
     cost_note = ("read from the runs' dumped config.py" if found
                  else f"NOT found in any config.py; --cost {default_cost} assumed")
 
-    rows = [{"arm": r.arm, "run": r.run, **metrics(r.v0, r.value, rf)} for r in runs]
+    per_year = ref.periods_per_year
+    step = {52: "weekly", 252: "daily"}.get(per_year, f"1/{per_year}-year")
+    rows = [{"arm": r.arm, "run": r.run, **metrics(r.v0, r.value, rf, per_year)} for r in runs]
     per_run = pd.DataFrame(rows).sort_values(["arm", "run"]).reset_index(drop=True)
-    bh = metrics(ref.v0, buy_and_hold(ref.v0, ref.price, cost), rf)
+    bh = metrics(ref.v0, buy_and_hold(ref.v0, ref.price, cost), rf, per_year)
 
     lines = [
         "# InvestorBench-protocol evaluation", "",
         f"- Asset: **{ref.asset}**   Window: {ref.value.index[0].date()} to "
-        f"{ref.value.index[-1].date()} ({len(ref.value)} trading days)",
+        f"{ref.value.index[-1].date()} ({len(ref.value)} {step} steps; annualised with {per_year})",
         f"- Transaction cost: {cost:g} ({cost_note})   Risk-free rate: {rf:g} annual",
-        "- Returns are daily log returns of portfolio value, net of transaction costs.",
+        f"- Returns are {step} log returns of portfolio value, net of transaction costs.",
         "- SR is the standard annualised Sharpe and is not comparable with "
         "InvestorBench's published values (see module docstring).", "",
         "## Reported trajectory per arm (median-run rule)", "",

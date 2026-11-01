@@ -11,6 +11,11 @@
 # reflection modules require; knowledge cutoff 2023-10-01). The dates follow
 # from that cutoff by the rule in README "Choosing the dates". If the scored
 # runs use a different model, recompute the dates from its cutoff.
+#
+# ONE STEP = ONE TRADING WEEK. Every row the agent sees is a weekly bar stamped
+# with the week's last trading day, and it decides after that close. All the
+# horizons and windows below count weekly bars. harness/build_weekly.py builds
+# the weekly inputs (datasets/weekly/) from the daily ones.
 
 root = None
 selected_asset = "SPY"
@@ -26,17 +31,27 @@ tag = f"{selected_asset}_treatment"
 initial_amount = 1e6
 transaction_cost_pct = 1e-4
 
+bar = "week"
+periods_per_year = 52
+
 trader_preference = "aggressive_trader"
-train_start_date = "2022-10-01"
-train_end_date = "2023-10-01"
+# Training ends 15+ weeks before evaluation: training reflections see the next
+# 14 weeks (long_term_next_date_range), so a shorter gap would let evaluation
+# retrieve memories written with sight of its own prices (Stage 0 checks this).
+train_start_date = "2022-07-15"
+train_end_date = "2023-07-15"
 valid_start_date = "2023-11-01"
 valid_end_date = "2026-08-12"
 
+# Weekly horizons: a week, about a month, about a quarter. The released daily
+# config used 1, 7 and 14 trading days. 14 is kept as the long horizon and the
+# window: FinAgent computes its four strategy signals on the look_back + 1 rows
+# the chart shows, and three of them need 15 rows before they signal at all.
 short_term_past_date_range = 1
-medium_term_past_date_range = 7
+medium_term_past_date_range = 4
 long_term_past_date_range = 14
 short_term_next_date_range = 1
-medium_term_next_date_range = 7
+medium_term_next_date_range = 4
 long_term_next_date_range = 14
 look_forward_days = long_term_next_date_range
 look_back_days = long_term_past_date_range
@@ -58,12 +73,12 @@ valid_decision_template_path = "res/prompts/template/valid/trading/decision.html
 dataset = dict(
     type="Dataset",
     root=root,
-    price_path="datasets/price",
-    news_path="datasets/news",
-    guidance_path="datasets/guidance",   # <<< THE ONLY LINE THAT DIFFERS
+    price_path="datasets/weekly/price",
+    news_path="datasets/weekly/news",
+    guidance_path="datasets/weekly/guidance",   # <<< THE ONLY LINE THAT DIFFERS
     sentiment_path=None,
     economics_path=None,
-    interval="1d",
+    interval="1w",
     assets_path="configs/_asset_list_/exp_etfs.txt",
     workdir=workdir,
     tag=tag,

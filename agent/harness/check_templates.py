@@ -21,14 +21,16 @@ other than what was intended, so a run "works" and the result is quietly wrong.
     never asks for -> KeyError after 3 retries          its prompt class demands
   valid-mode templates are the ONLY barrier to         valid templates use no *_next_* key
     future prices reaching the model                    and the Kline chart is truncated
-  training memory written with 14-day hindsight        a trading-day gap between training
-    is retrieved during evaluation                      end and evaluation start
+  training memory written with hindsight (12 weeks    a gap of at least the hindsight
+    in the weekly configs) is retrieved in evaluation   horizon + 1 step before evaluation
   missing echarts.min.js turns every chart into        the asset exists
     "There is no figure" without an error
   a chart that fails to render does the same          main.py installs harness/snapshot_fix
                                                         and refuses a missing chart
   bs4 >= 4.13 deletes an attribute set to None, so    this interpreter's bs4 keeps it
     "no trading chart yet" crashes the first step
+  memories added in the same second overwrite        main.py installs harness/memory_fix
+    each other (one per news item, per step)
   a resumed training run saves its final memory      main.py saves to the run's own memory/
     over the checkpoint it loaded from                  and prunes old snapshots each day
 
@@ -267,18 +269,27 @@ def check_configs(report: Report):
         # cover the horizon or evaluation opens with knowledge of its own prices.
         horizon = max(int(cfg.get("long_term_next_date_range", 0)),
                       int(cfg.get("look_forward_days", 0)))
-        # busday_count knows weekends but not exchange holidays, so it can
-        # overstate trading days; require two extra days as the holiday margin.
-        required = horizon + 2
         try:
-            gap = int(np.busday_count(cfg["train_end_date"], cfg["valid_start_date"]))
+            train_end, valid_start = cfg["train_end_date"], cfg["valid_start_date"]
         except KeyError:
             continue
+        if cfg.get("bar") == "week":
+            # One step is one weekly bar. The last training bar's hindsight
+            # reaches `horizon` bars ahead, so the first evaluation bar must be
+            # at least horizon + 1 weeks later, measured in calendar days.
+            required = (horizon + 1) * 7
+            gap = int((np.datetime64(valid_start) - np.datetime64(train_end)).astype(int))
+            unit, ahead = "calendar days", f"{horizon} weeks"
+        else:
+            # busday_count knows weekends but not exchange holidays, so it can
+            # overstate trading days; require two extra days as the holiday margin.
+            required = horizon + 2
+            gap = int(np.busday_count(train_end, valid_start))
+            unit, ahead = "business days", f"{horizon} trading days"
         if gap < required:
-            report.fail(where, f"LOOKAHEAD: {gap} business days between train_end_date "
-                        f"{cfg['train_end_date']} and valid_start_date {cfg['valid_start_date']}; "
-                        f"training memory sees {horizon} trading days ahead, so the gap needs "
-                        f"{required}+ business days (about one calendar month)")
+            report.fail(where, f"LOOKAHEAD: {gap} {unit} between train_end_date {train_end} "
+                        f"and valid_start_date {valid_start}; training memory sees {ahead} "
+                        f"ahead, so the gap needs {required}+ {unit}")
 
 
 def check_main_and_assets(report: Report):
@@ -300,6 +311,9 @@ def check_main_and_assets(report: Report):
         if f'raise RuntimeError(f"{plot} chart failed to render' not in main:
             report.fail("main.py", f"a failed {plot.lower()} chart is not refused; FinAgent would "
                         "silently send 'There is no figure' instead")
+    if "install_memory_fix()" not in main:
+        report.fail("main.py", "harness/memory_fix is not installed. FinAgent keys memories by the "
+                    "second, so several news items in one step overwrite each other")
     if "        memory.save_local()\n" not in main:
         report.fail("main.py", "training must save its final memory to the run's own memory/ "
                     "folder; with memory.save_local(memory_path=cfg.memory_path) a resumed run "

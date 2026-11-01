@@ -24,6 +24,8 @@ How each record is made, mirroring the runtime as closely as possible:
   - Accounting as in EnvironmentTrading.step(): BUY spends all cash on whole
     shares, SELL liquidates, both pay `transaction_cost_pct`, value is marked
     at adj_close.
+  - The same bars the agent steps on: weekly (datasets/weekly/price) when the
+    config sets `bar = "week"`, annualised with its `periods_per_year`.
 
 Files written under {tool_params_dir}/{ASSET}/:
     {1..4}/exp001/default/trading_record.json   (train mode)
@@ -59,8 +61,9 @@ STRATEGIES = {1: "strategy1_MACD", 2: "strategy2_KDJ_RSI",
               3: "strategy3_Stochastic_Bollinger", 4: "strategy4_Mean_Reversion"}
 
 
-def load_prices(asset: str) -> pd.DataFrame:
-    df = pd.read_parquet(AGENT_ROOT / "datasets" / "price" / f"{asset}.parquet")
+def load_prices(asset: str, weekly: bool) -> pd.DataFrame:
+    folder = AGENT_ROOT / "datasets" / ("weekly" if weekly else "") / "price"
+    df = pd.read_parquet(folder / f"{asset}.parquet")
     df["timestamp"] = pd.to_datetime(df["timestamp"])
     return df.set_index("timestamp").sort_index()
 
@@ -90,11 +93,11 @@ def backtest(prices: pd.Series, actions: list[str], v0: float, cost: float) -> p
     return pd.Series(values, index=prices.index)
 
 
-def record(values: pd.Series, v0: float) -> dict[str, str]:
+def record(values: pd.Series, v0: float, periods_per_year: int) -> dict[str, str]:
     returns = pd.concat([pd.Series([v0]), values.reset_index(drop=True)]).pct_change().dropna()
-    arr = (values.iloc[-1] / v0) ** (252 / len(values)) - 1
+    arr = (values.iloc[-1] / v0) ** (periods_per_year / len(values)) - 1
     sd = returns.std(ddof=1)
-    sr = returns.mean() / sd * math.sqrt(252) if sd > 0 else 0.0
+    sr = returns.mean() / sd * math.sqrt(periods_per_year) if sd > 0 else 0.0
     peak = values.cummax().clip(lower=v0)
     mdd = ((peak - values) / peak).max()
     return {"ARR": f"{100 * arr:.2f}%", "SR": f"{sr:.2f}", "MDD": f"{100 * mdd:.2f}%"}
@@ -114,19 +117,22 @@ def main():
     cfg = config_literals(args.config)
     asset, look_back = cfg["selected_asset"], cfg["look_back_days"]
     v0, cost = cfg["initial_amount"], cfg["transaction_cost_pct"]
-    prices = load_prices(asset)
+    weekly = cfg.get("bar") == "week"
+    per_year = int(cfg.get("periods_per_year", 252))
+    prices = load_prices(asset, weekly)
     days = prices.loc[cfg["train_start_date"]:cfg["train_end_date"]].index
     if prices.index.get_loc(days[0]) < look_back:
-        raise SystemExit("Not enough price history before train_start_date; run fetch_prices.py.")
+        raise SystemExit("Not enough price history before train_start_date; run fetch_prices.py"
+                         + (" and build_weekly.py." if weekly else "."))
     adj = prices.loc[days, "adj_close"]
     out_root = AGENT_ROOT / cfg["tool_params_dir"] / asset
-    log.info("Training window %s to %s (%d trading days); records -> %s",
-             days[0].date(), days[-1].date(), len(days), out_root)
+    log.info("Training window %s to %s (%d %s); records -> %s", days[0].date(), days[-1].date(),
+             len(days), "weekly bars" if weekly else "trading days", out_root)
 
     agents = StrategyAgents()
     for number, method in STRATEGIES.items():
         actions = signals_for(agents, number, prices, days, look_back)
-        rec = record(backtest(adj, actions, v0, cost), v0)
+        rec = record(backtest(adj, actions, v0, cost), v0, per_year)
         defaults = inspect.signature(getattr(agents, method)).parameters["params"].default
         base = out_root / str(number) / "exp001"
         write(base / "default" / "trading_record.json", rec)
@@ -136,7 +142,7 @@ def main():
         log.info("  %d %-32s %s  signals %s", number, method, rec, counts)
 
     hold = ["BUY"] + ["HOLD"] * (len(days) - 1)
-    rec = record(backtest(adj, hold, v0, cost), v0)
+    rec = record(backtest(adj, hold, v0, cost), v0, per_year)
     write(out_root / "0" / "exp001" / "default" / "best_result.json", rec)
     log.info("  0 %-32s %s", "buy_and_hold", rec)
 

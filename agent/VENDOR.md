@@ -47,6 +47,8 @@ complete diff:
 +
 +from harness.snapshot_fix import install as install_snapshot_fix
 +install_snapshot_fix()
++from harness.memory_fix import install as install_memory_fix
++install_memory_fix()
 +import harness.seeded_provider  # registers SeededOpenAIProvider
 +import harness.offline_provider  # registers OfflineTestProvider (tests only)
 +from harness.checkpoints import prune as prune_checkpoints
@@ -103,6 +105,22 @@ Found in the first smoke test:
 
 `harness/check_templates.py` fails if the snapshot fix or either check is
 removed.
+
+**Memory keys.** `BasicMemory.add` keys each entry by the current time to
+the second, so entries added within one second overwrite each other in
+`memory.json` while all their vectors stay in the index, pointing at the one
+survivor. Market intelligence adds one entry per news item in a tight loop,
+so any step with several items loses all but the last. One placeholder item a
+day hid this; weekly bars (a week's items per step) or any real news feed
+trip it every step (an offline weekly run kept 12 of 57). `harness/memory_fix.py`,
+installed by `main.py`, appends a sequence number to the key. Stage 0 fails
+without it, and `harness/test_resume.py` checks it.
+
+**Weekly steps.** No vendored code changes. FinAgent counts everything in
+price rows (the environment's step, `look_back_days`, the reflection
+horizons), so `harness/build_weekly.py` supplies weekly bars and the configs
+count in weeks. Prompt wording that said "days" or "today" for the step now
+says "weeks" or "this week" (`res/prompts/`, not vendored).
 
 **Resuming.** Upstream already saves a checkpoint after every day (the memory
 under `memory_records/memory_<D>/`, then the records under

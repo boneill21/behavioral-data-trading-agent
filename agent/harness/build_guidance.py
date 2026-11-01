@@ -102,7 +102,7 @@ BUNDLE: list[tuple[str, str, str]] = [
 # They are recorded in the run log so the mapping is reproducible.
 SENTIMENT_LEVELS = ("NEGATIVE", "NEUTRAL", "POSITIVE")
 
-TITLE = "Consumer behavioural indicators (daily alternative-data panel)"
+TITLE = "Consumer behavioural indicators (alternative-data panel)"
 
 PREAMBLE = (
     "The following consumer-behaviour indicators are derived from music "

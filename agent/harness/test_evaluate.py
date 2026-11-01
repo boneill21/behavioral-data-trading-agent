@@ -114,6 +114,22 @@ def test_metrics_by_hand():
     assert math.isnan(flat["SR"]) and flat["CR"] == 0 and flat["MDD"] == 0
 
 
+def test_weekly_runs_annualise_with_52_steps():
+    idx = pd.date_range("2024-01-05", periods=4, freq="W-FRI")
+    value = pd.Series([101.0, 99.0, 103.0, 104.0], index=idx)
+    daily, weekly = ev.metrics(100.0, value), ev.metrics(100.0, value, periods_per_year=52)
+    assert abs(weekly["CR"] - daily["CR"]) < 1e-12           # CR does not annualise
+    assert abs(weekly["SR"] / daily["SR"] - math.sqrt(52 / 252)) < 1e-12
+    assert abs(weekly["AV"] / daily["AV"] - math.sqrt(52 / 252)) < 1e-12
+    prices, dates = market()
+    rec, _ = simulate(prices, dates, ["BUY"] + ["HOLD"] * (len(prices) - 2))
+    with tempfile.TemporaryDirectory() as tmp:
+        write_run(Path(tmp), "SPY_control_run1", rec)
+        with open(Path(tmp) / "SPY_control_run1" / "config.py", "a") as f:
+            f.write("periods_per_year = 52\n")
+        assert ev.discover(Path(tmp))[0].periods_per_year == 52
+
+
 def test_median_run_rule():
     same = pd.DataFrame({"CR": [1, 2, 3, 4, 5], "SR": [1, 2, 3, 4, 5],
                          "AV": [5, 4, 3, 2, 1], "MDD": [2, 1, 3, 5, 4]},
@@ -180,7 +196,7 @@ def test_mismatched_windows_are_refused():
         try:
             ev.evaluate(root, ev.DEFAULT_CONTRASTS, 0.0, 100, 4, 0, COST)
         except SystemExit as e:
-            assert "different trading days" in str(e)
+            assert "different dates" in str(e)
         else:
             raise AssertionError("mismatched windows were not refused")
 

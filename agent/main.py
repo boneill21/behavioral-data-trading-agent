@@ -17,6 +17,8 @@ sys.path.append(ROOT)
 
 from harness.snapshot_fix import install as install_snapshot_fix
 install_snapshot_fix()
+from harness.memory_fix import install as install_memory_fix
+install_memory_fix()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
 import harness.offline_provider  # noqa: F401  registers OfflineTestProvider (tests only)
 from harness.checkpoints import prune as prune_checkpoints

@@ -32,11 +32,11 @@ import checkpoints as ck  # noqa: E402
 AGENT = Path(__file__).resolve().parents[1]
 ASSET = "SPY"
 PATH_FIELDS = ("kline_path", "trading_path")  # differ only by run folder
-OPTIONS = [
+OPTIONS = [  # weekly bars: about 12 steps each
     "provider.type=OfflineTestProvider",
-    "dataset.news_path=datasets/news_stub",
-    "train_environment.start_date=2023-09-11", "train_environment.end_date=2023-09-25",
-    "valid_environment.start_date=2023-11-01", "valid_environment.end_date=2023-11-17",
+    "dataset.news_path=datasets/weekly/news_stub",
+    "train_environment.start_date=2023-01-06", "train_environment.end_date=2023-03-31",
+    "valid_environment.start_date=2023-09-01", "valid_environment.end_date=2023-11-24",
 ]
 
 
@@ -88,6 +88,24 @@ def test_prune_keeps_the_newest_snapshots():
         assert len(list((run / "trading_records").iterdir())) == 4  # records are all kept
 
 
+def test_memories_added_in_the_same_second_all_survive():
+    sys.path.insert(0, str(AGENT))
+    from finagent.memory.basic_memory import BasicMemory
+    import memory_fix
+
+    class Store:
+        keys: list = []
+        def add_embeddings(self, keys, embeddings):
+            self.keys.extend(keys)
+
+    memory_fix.install()
+    memory = BasicMemory(memory_path="unused", vectorstore=Store())
+    for i in range(5):  # one step's news items, well inside one second
+        memory.add({"id": i, "embedding": [0.0]}, embedding_key="embedding")
+    assert [memory.memory[k]["id"] for k in sorted(memory.memory)] == list(range(5))
+    assert sorted(memory.vectorstore.keys) == sorted(memory.memory)
+
+
 def run_arm(workdir: Path, *extra: str, expect_failure: bool = False) -> str:
     cmd = [sys.executable, "harness/run_arm.py", "--arm", "control", "--repeats", "1",
            "--workdir", str(workdir.relative_to(AGENT)), "--cfg-options", *OPTIONS, *extra]
@@ -116,7 +134,8 @@ def memory_contents(memory_dir: Path) -> dict:
 
 
 def test_resumed_run_matches_an_uninterrupted_one():
-    needed = [AGENT / "datasets" / d / f"{ASSET}.parquet" for d in ("price", "guidance", "news_stub")]
+    needed = [AGENT / "datasets" / "weekly" / d / f"{ASSET}.parquet"
+              for d in ("price", "guidance", "news_stub")]
     if not all(p.exists() for p in needed):
         print("SKIP  test_resumed_run_matches_an_uninterrupted_one: datasets not built")
         return
