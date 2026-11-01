@@ -7,10 +7,13 @@
 # Adapted from upstream configs/finagent/exp/trading/AAPL.py. The upstream
 # model pins (gpt-4-1106-preview, gpt-4-vision-preview) are retired.
 #
-# PROVISIONAL, for smoke-testing: gpt-4o-2024-08-06 (vision-capable, as both
-# reflection modules require; knowledge cutoff 2023-10-01). The dates follow
-# from that cutoff by the rule in README "Choosing the dates". If the scored
-# runs use a different model, recompute the dates from its cutoff.
+# MODEL: Qwen3.8-27B served on Rocco (harness/rocco_provider.py), thinking on;
+# Gemini 3.8 Flash on OpenRouter is the alternative route (`route` below).
+# Both reflection modules send chart images; that Rocco accepts them is an
+# assumption the pilot checks (harness/pilot_rocco.py).
+# OPEN: the dates below still follow gpt-4o-2024-08-06's knowledge cutoff
+# (2023-10-01) by the rule in README "Choosing the dates". Recompute them from
+# Qwen's cutoff once it is established, before any scored run.
 #
 # ONE STEP = ONE TRADING WEEK. Every row the agent sees is a weekly bar stamped
 # with the week's last trading day, and it decides after that close. All the
@@ -127,13 +130,31 @@ memory = dict(
     tag=tag,
 )
 
+# THE MODEL ROUTE, the same in both arms (check_arms.py). Change `route` in both
+# files to switch; run_arm.py refuses to continue a run made on another route.
+#   rocco       Qwen3.8-27B on Rocco, thinking effort xhigh (workbench-verified).
+#               Sampling: Qwen's recommendation for thinking mode.
+#   openrouter  Gemini 3.8 Flash through OpenRouter (OPENROUTER_API_KEY). Its
+#               catalog entry takes temperature, top_p and seed but not top_k or
+#               min_p, and offers effort low/medium/high; 1.0 and 0.95 are
+#               Gemini's own defaults.
+# Its knowledge cutoff differs from Qwen's, so the dates below would differ too.
+route = "rocco"
+routes = dict(
+    rocco=dict(backend="rocco", base_url="http://127.0.0.1:18000/v1", model="rocco",
+               reasoning_effort="xhigh", temperature=1.0, top_p=0.95, top_k=20, min_p=0.0),
+    openrouter=dict(backend="openrouter", model="google/gemini-3.8-flash",
+                    reasoning_effort="high", temperature=1.0, top_p=0.95, top_k=None, min_p=None),
+)
+# Every stage asks for the route's model; RoccoProvider refuses any other name.
+llm_model = routes[route]["model"]
 latest_market_intelligence_summary = dict(
-    type="LatestMarketIntelligenceSummaryTrading", model="gpt-4o-2024-08-06")
+    type="LatestMarketIntelligenceSummaryTrading", model=llm_model)
 past_market_intelligence_summary = dict(
-    type="PastMarketIntelligenceSummaryTrading", model="gpt-4o-2024-08-06")
+    type="PastMarketIntelligenceSummaryTrading", model=llm_model)
 low_level_reflection = dict(
     type="LowLevelReflectionTrading",
-    model="gpt-4o-2024-08-06",
+    model=llm_model,
     short_term_past_date_range=short_term_past_date_range,
     medium_term_past_date_range=medium_term_past_date_range,
     long_term_past_date_range=long_term_past_date_range,
@@ -145,12 +166,14 @@ low_level_reflection = dict(
 )
 high_level_reflection = dict(
     type="HighLevelReflectionTrading",
-    model="gpt-4o-2024-08-06",
+    model=llm_model,
     previous_action_look_back_days=previous_action_look_back_days,
 )
-decision = dict(type="DecisionTrading", model="gpt-4o-2024-08-06")
+decision = dict(type="DecisionTrading", model=llm_model)
 
-# Seed and temperature per run (harness/seeded_provider.py). run_arm.py sets
-# provider.seed to the repeat number; 1.0 is the released default temperature.
-provider = dict(type="SeededOpenAIProvider", provider_cfg_path="configs/openai_config.json",
-                seed=42, temperature=1.0)
+# harness/rocco_provider.py, with the route's settings. run_arm.py sets
+# provider.seed to the repeat number. max_tokens counts thinking. On Rocco
+# itself use provider.base_url=http://127.0.0.1:8000/v1; 18000 is the laptop
+# tunnel. Embeddings on either route: OpenAI's emb_model in openai_config.json.
+provider = dict(type="RoccoProvider", embedding_cfg_path="configs/openai_config.json",
+                seed=42, max_tokens=16384, **routes[route])

@@ -28,7 +28,7 @@ agent/
 ├── finagent/        vendored upstream package — DO NOT EDIT (see VENDOR.md)
 ├── res/             prompt templates, partials, trader profiles, asset info
 ├── configs/
-│   ├── openai_config.json        provider + model IDs
+│   ├── openai_config.json        OpenAI key variable + embedding model
 │   ├── exp/trading/SPY.py         treatment arm
 │   ├── exp/trading/control_SPY.py control arm
 │   ├── downloader/  upstream price/news download configs
@@ -41,7 +41,10 @@ agent/
 │   ├── build_strategy_records.py  strategy performance records (training window)
 │   ├── stub_news.py       placeholder news, smoke tests only
 │   ├── snapshot_fix.py    chart rendering fix, installed by main.py
-│   ├── seeded_provider.py per-run seed and temperature
+│   ├── rocco_provider.py  Qwen on Rocco (thinking on) + OpenAI embeddings; receipts
+│   ├── test_rocco_provider.py  the provider against a stub Rocco, offline
+│   ├── pilot_rocco.py     probe Rocco (text, image); size runs from a pilot
+│   ├── seeded_provider.py per-run seed and temperature on OpenAI (gpt-4o smoke tests)
 │   ├── run_arm.py         train once per arm, then the evaluation repeats; resumes
 │   ├── checkpoints.py     finds the newest complete per-day checkpoint; prunes old ones
 │   ├── offline_provider.py  no-network stand-in model, for tests only
@@ -77,8 +80,10 @@ python3.12 -m venv .venv
 #    playwright), which only the upstream news downloader imports.
 .venv/bin/python -m pip install -r requirements-agent.txt
 
-# 3. Key. FinAgent reads OPENAI_API_KEY from the repository-root .env
-#    (gitignored). See .env.example.
+# 3. Keys, in the repository-root .env (gitignored; see .env.example).
+#    OPENAI_API_KEY: embeddings for FinAgent's memory (Rocco serves none).
+#    Rocco needs no key: the SSH tunnel (workbench/starter/scripts) or running
+#    on Rocco itself gives access. OPENROUTER_API_KEY only for backend="openrouter".
 ```
 
 Charts are rendered in headless Chrome through Selenium, which fetches a
@@ -149,8 +154,50 @@ weeks; 14 is also the chart window and the decision history, because FinAgent
 computes its strategy signals on the chart's rows and three of them need 15.
 This departs from FinAgent and InvestorBench, which step daily.
 
-gpt-4o is **provisional, for smoke-testing**. If the scored runs use another
-model, recompute all three rows from that model's cutoff.
+**OPEN: these dates are gpt-4o's.** The scored model is now Qwen3.8-27B on
+Rocco, whose knowledge cutoff is not yet established. Recompute all three rows
+from it before any scored run.
+
+## The model: Qwen on Rocco
+
+Both arms call Qwen3.8-27B on the lab's Rocco server through
+[`harness/rocco_provider.py`](harness/rocco_provider.py), with thinking on
+(effort `xhigh`, as the workbench verified), Qwen's recommended thinking
+sampling (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the repeat's seed.
+Only the final answer reaches FinAgent; an answer that was cut off, empty or
+came without thinking is asked again with a new seed, at most 3 times. Each run
+folder gets `calls.jsonl`: the settings, what the server reported it was
+serving, and every request with its stage, seed, tokens, time, answer and
+thinking. Embeddings stay on OpenAI (`text-embedding-3-large`).
+
+**The other route: Gemini 3.8 Flash on OpenRouter.** Set `route = "openrouter"`
+in both configs (`check_arms.py` holds them equal) and add `OPENROUTER_API_KEY`
+to `.env`. The model is `google/gemini-3.8-flash`. Its catalog entry takes
+images, `temperature`, `top_p` and `seed`, but not `top_k` or `min_p`, and offers
+effort low/medium/high, so this route sends effort `high`, temperature 1.0 and
+top_p 0.95 (Gemini's defaults) and nothing else. Each run checks the live
+catalog entry before its first call and stops if the model cannot take any of
+that. Routing is pinned: no fallback to a provider that ignores a parameter. At
+the listed $0.825 / $4.125 per million input / output tokens (thinking billed
+as output), the pilot's `--summarize` gives the real cost per step. Keep each
+route in its own `--workdir`; `run_arm.py` refuses to reuse or continue a run
+folder made on the other one. Gemini's knowledge cutoff, not Qwen's, would
+then set the dates.
+
+Before the first run, and whenever the server build changes:
+
+```bash
+.venv/bin/python harness/test_rocco_provider.py   # offline, ~15 s
+.venv/bin/python harness/pilot_rocco.py           # 2 calls: text, and an image it must read
+.venv/bin/python harness/pilot_rocco.py --route openrouter   # the same against Gemini
+```
+
+Both reflection stages send chart images. If the image probe fails, the served
+route does not take images and those stages need a text version of their
+charts, in both arms, before anything is run. `pilot_rocco.py`'s docstring has
+the short FinAgent pilot and `--summarize`, which projects the run times from
+its receipts. On Rocco itself, override `provider.base_url=http://127.0.0.1:8000/v1`
+(the configs point at the laptop tunnel, port 18000).
 
 ## Running
 
@@ -264,9 +311,9 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
 
 ### Protocol items to set before the first scored run
 
-- **Temperature.** InvestorBench fixes 0.6; the released FinAgent uses 1.0.
-  Both configs now set it explicitly (`provider.temperature`, via
-  `harness/seeded_provider.py`) and keep 1.0 until this is decided.
+- **Temperature (decided).** InvestorBench fixes 0.6; the released FinAgent
+  uses 1.0. With Qwen in thinking mode the configs use Qwen's recommended 1.0
+  (with top_p 0.95, top_k 20), set in `provider` (`harness/rocco_provider.py`).
 - **Seed (handled).** FinAgent hardcodes `seed=42` for every call; with shared
   training memory the repeats could then come out near-identical.
   `run_arm.py` gives repeat `k` seed `k`. The evaluator still warns if an
@@ -275,10 +322,10 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
   fixed when the config is parsed, so overriding only `tag` would share one
   memory folder between repeats. `run_arm.py` sets all four.
 - **Operating costs.** The abstract promises returns net of "trading and
-  operating costs". The evaluator deducts trading costs only. API spend per run
-  (tens of dollars on gpt-4o) is negligible next to the $1M book but was not
-  next to the released $10k one; decide whether to deduct it or report it
-  separately.
+  operating costs". The evaluator deducts trading costs only. On Rocco the
+  model costs GPU time rather than API fees (embeddings cost cents), which
+  is negligible next to the $1M book; decide whether to deduct a figure or
+  report it separately.
 - **Name collision.** FinAgent's own `finagent/metrics/metrics.py` uses `CR` for
   the *Calmar* ratio, and its `SR` scales with √(days in sample). Don't mix its
   numbers with these.
@@ -352,10 +399,10 @@ existing history. Always `--dry-run` first — BigQuery is metered.
 The abstract commits to freezing the protocol in the first four weeks. The
 decisions that must be written down and not revisited:
 
-1. **Model IDs.** `configs/openai_config.json` and both experiment configs
-   currently pin `gpt-4o-2024-08-06` everywhere, provisionally for smoke-testing.
-   The reflection modules send rendered charts, so their model must be
-   vision-capable.
+1. **Model.** Qwen3.8-27B on Rocco, every stage (`llm_model = "rocco"` in
+   both configs; Stage 0 checks each stage names it). The reflection modules
+   send rendered charts, so the served route must take images (pilot).
+   Freeze the server build: `calls.jsonl` records what it reported.
 2. **The feature bundle.** `BUNDLE` in `harness/build_guidance.py`.
 3. **The verbalisation.** How numeric features become prose. This is the one
    place analyst judgement enters the treatment.

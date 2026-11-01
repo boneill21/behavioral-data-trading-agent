@@ -11,7 +11,7 @@ Why train once: training is ~26% of each run's API cost, and 5 separate
 trainings per arm would cost 4 more of them. The consequence, pre-registered:
 the repeats measure the variability of the EVALUATION period (LLM sampling
 given one training history), not variability between training histories.
-The repeats differ by seed (`provider.seed=k`, harness/seeded_provider.py).
+The repeats differ by seed (`provider.seed=k`, harness/rocco_provider.py).
 
 The long-term memories are saved and reloaded in full; this script checks
 that. (FinAgent's 5-step "recent history" buffers are not saved, but no prompt
@@ -29,7 +29,9 @@ Usage (from agent/):
     .venv/bin/python harness/run_arm.py --arm data --repeats 5
 Extra config overrides for every stage (e.g. a smoke test's dates):
     ... --cfg-options dataset.news_path=datasets/news_stub train_environment.end_date=...
-Keep a pilot or test away from the real runs with --workdir workdir/pilot.
+Keep a pilot or test away from the real runs with --workdir workdir/pilot, and
+each model route (the config's `route`) in its own --workdir: a folder made on
+one route is never reused or continued on another.
 """
 
 from __future__ import annotations
@@ -40,6 +42,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from mmengine.config import Config
 
 from build_guidance import config_literals
 from checkpoints import MEMORY_KINDS, latest_checkpoint
@@ -110,6 +114,19 @@ def check_loaded(log: Path, expected: dict[str, int]) -> None:
                              f"{m.group(1) if m else 'none'}; see {log}")
 
 
+def check_same_route(run_dir: Path, provider: dict) -> None:
+    """Refuse to reuse or continue a folder made on another model route (config `route`)."""
+    saved = run_dir / "config.py"  # main.py dumps the config it ran with
+    if not saved.exists():
+        return
+    made = Config.fromfile(str(saved)).provider
+    for key in ("backend", "model", "reasoning_effort"):
+        if made.get(key) != provider.get(key):
+            raise SystemExit(f"{run_dir} was made with provider {key}={made.get(key)!r}, but the "
+                             f"config's route has {provider.get(key)!r}. Use another --workdir "
+                             f"for this route.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--arm", required=True, choices=sorted(ARM_CONFIGS))
@@ -125,10 +142,12 @@ def main():
     asset = cfg["selected_asset"]
     workdir = (AGENT / (args.workdir or cfg["workdir"])).resolve()
     extra = workdir_options(workdir) + args.cfg_options
+    provider = Config.fromfile(str(AGENT / config)).provider  # `routes` is not a literal
 
     # 1. Train once.
     train_tag = f"{asset}_{args.arm}_train"
     train_memory = workdir / train_tag / "memory"
+    check_same_route(workdir / train_tag, provider)
     if (workdir / train_tag / "train_records.json").exists():
         print(f"[{train_tag}] already trained; reusing it", flush=True)
     else:
@@ -146,6 +165,7 @@ def main():
     for k in range(1, args.repeats + 1):
         tag = f"{asset}_{args.arm}_run{k}"
         run_dir = workdir / tag
+        check_same_route(run_dir, provider)
         if (run_dir / "valid_records.json").exists():
             print(f"[{tag}] already evaluated; skipping", flush=True)
             continue

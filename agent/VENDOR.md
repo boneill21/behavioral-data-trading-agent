@@ -50,6 +50,7 @@ complete diff:
 +from harness.memory_fix import install as install_memory_fix
 +install_memory_fix()
 +import harness.seeded_provider  # registers SeededOpenAIProvider
++import harness.rocco_provider  # registers RoccoProvider (the scored runs)
 +import harness.offline_provider  # registers OfflineTestProvider (tests only)
 +from harness.checkpoints import prune as prune_checkpoints
 
@@ -57,6 +58,10 @@ complete diff:
 +default=os.path.join(ROOT, "configs", "exp", "trading", "SPY.py")
 +
 +parser.add_argument("--no_valid", dest="if_valid", action="store_false")
+
+ provider = PROVIDER.build(cfg.provider)
++if hasattr(provider, "start_receipts"):  # RoccoProvider: calls.jsonl in the run folder
++    provider.start_receipts(exp_path)
 
 -    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir)
 +    kline_path = plots.plot_kline(state=state, info=info, save_dir=save_dir, mode=mode)
@@ -79,7 +84,7 @@ complete diff:
 +        prune_checkpoints(memory_path)           # end of each day
 ```
 
-The third is a **lookahead fix**. `finagent/plots/kline.py::plot_kline` cuts
+The `mode=mode` change is a **lookahead fix**. `finagent/plots/kline.py::plot_kline` cuts
 the chart at today only when `mode != "train"`, but `PlotsInterface.plot_kline`
 defaults `mode="train"` and the released `main.py` never passed it. So every
 Kline image, including in evaluation, showed the next `look_forward_days`
@@ -148,6 +153,14 @@ call in every run used seed 42. `harness/seeded_provider.py` subclasses
 `OpenAIProvider` (registered as `SeededOpenAIProvider`, which both configs use)
 and takes both from the config, so each repeat can have its own seed. The
 vendored provider is not edited.
+
+**Rocco.** The scored runs use `harness/rocco_provider.py` (`RoccoProvider`,
+also a subclass of `OpenAIProvider`, keeping its embedding methods). It sends
+chat requests to Qwen on Rocco with thinking on and Qwen's sampling, returns
+only the final answer, re-asks an incomplete one with a new seed, waits out
+server outages, and writes `calls.jsonl` receipts. Upstream callers never pass
+`max_tokens`, so its 4096 default would have applied; the provider uses its own
+(16384, counting thinking). `SeededOpenAIProvider` remains for gpt-4o smoke tests.
 
 ## Vendored asset: echarts
 

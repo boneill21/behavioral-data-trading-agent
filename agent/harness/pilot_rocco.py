@@ -1,0 +1,166 @@
+"""
+Check Rocco before a FinAgent run, then size the runs from a pilot's receipts.
+
+1. Probe the server (two model calls, through harness/rocco_provider.py with the
+   arm config's provider settings):
+       .venv/bin/python harness/pilot_rocco.py
+   - what /v1/models and /version report (served model, context length)
+   - a text request: thinking returned separately, time, tokens
+   - an image request: a JPEG showing a random 4-digit number, sent the way
+     FinAgent sends its charts. The model must read the number back. A 400 or
+     a wrong number means the served route does not take images, and both
+     reflection stages need a text version of their charts first.
+   Receipts: workdir/pilot/<backend>_check/calls.jsonl. On Rocco itself add
+   --base-url http://127.0.0.1:8000/v1. --route openrouter probes Gemini 3.8
+   Flash instead (OPENROUTER_API_KEY; about a cent), checking its catalog entry
+   first.
+
+2. A short FinAgent pilot (a few weeks of training and evaluation, one repeat):
+       .venv/bin/python harness/run_arm.py --arm control --repeats 1 --workdir workdir/pilot \\
+           --cfg-options dataset.news_path=datasets/weekly/news_stub \\
+           train_environment.start_date=2023-05-05 train_environment.end_date=2023-06-30 \\
+           valid_environment.start_date=2023-11-03 valid_environment.end_date=2023-12-29
+
+3. Summarise its receipts and project the full runs:
+       .venv/bin/python harness/pilot_rocco.py --summarize workdir/pilot
+   Per stage: calls, re-asks, median and maximum time and tokens, and how close
+   the longest answer came to max_tokens. Then the time per weekly step and
+   for one arm (52 training + repeats x 145 evaluation steps).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import random
+import statistics
+import sys
+import time
+from pathlib import Path
+
+AGENT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(AGENT))
+
+TRAIN_STEPS, EVAL_STEPS = 52, 145  # weekly bars in the configs' windows
+ANSWER = '<output><string name="answer">ANSWER</string></output>'
+
+
+def provider_from_config(config: str, base_url: str | None, route: str | None = None):
+    from mmengine.config import Config
+    from finagent.registry import PROVIDER
+    import harness.rocco_provider  # noqa: F401  registers RoccoProvider
+
+    cfg = Config.fromfile(str(AGENT / config))
+    settings = dict(cfg.provider)
+    if route:
+        settings |= dict(cfg.routes[route])
+    if base_url:
+        settings["base_url"] = base_url
+    return PROVIDER.build(settings)
+
+
+def number_image(number: str) -> str:
+    from PIL import Image, ImageDraw, ImageFont
+    image = Image.new("RGB", (640, 320), "white")
+    ImageDraw.Draw(image).text((60, 70), number, fill="black", font=ImageFont.load_default(size=160))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG")
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def ask(provider, label: str, content) -> str | None:
+    messages = [{"role": "system", "content": "Answer in the XML format the user gives."},
+                {"role": "user", "content": content}]
+    started = time.monotonic()
+    try:
+        answer, info = provider.create_completion(messages, model=provider.model)
+    except Exception as exc:  # noqa: BLE001 — report it and go on to the next probe
+        print(f"{label}: FAILED {type(exc).__name__}: {exc}")
+        return None
+    print(f"{label}: {time.monotonic() - started:.1f} s, {info['prompt_tokens']} prompt + "
+          f"{info['completion_tokens']} completion tokens (incl. thinking); answer {answer!r}")
+    return answer
+
+
+def probe(args) -> int:
+    provider = provider_from_config(args.config, args.base_url, args.route)
+    run = AGENT / "workdir" / "pilot" / f"{provider.backend}_check"
+    run.mkdir(parents=True, exist_ok=True)
+    provider.start_receipts(run)
+    server = json.loads((run / "calls.jsonl").read_text().splitlines()[-1])["server"]
+    print(f"server: {json.dumps(server)[:600]}")
+    print(f"settings: {provider.settings()}")
+
+    text = ask(provider, "text ", "What is 17 * 23? Reply exactly as " + ANSWER)
+    number = f"{random.randint(1000, 9999)}"
+    image = ask(provider, "image", [
+        {"type": "text", "text": "Which number is shown in the image? Reply exactly as " + ANSWER},
+        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{number_image(number)}"}}])
+
+    print(f"\ntext request: {'OK' if text and '391' in text else 'CHECK the answer above'}")
+    if image is None:
+        print("image request: REJECTED. The served route does not take images.")
+    elif number in image:
+        print(f"image request: OK, read {number}")
+    else:
+        print(f"image request: WRONG, the image showed {number}. Images are not being read.")
+    print(f"receipts: {run / 'calls.jsonl'}")
+    return 0 if text and image and number in image else 1
+
+
+def summarize(args) -> int:
+    calls = [json.loads(line) for path in sorted((AGENT / args.summarize).rglob("calls.jsonl"))
+             for line in path.read_text().splitlines()]
+    starts = [c for c in calls if c["event"] == "start"]
+    max_tokens = starts[-1]["settings"]["max_tokens"] if starts else None
+    calls = [c for c in calls if c["event"] == "call"]
+    if not calls:
+        raise SystemExit(f"no model calls in {args.summarize}")
+    by_stage: dict[str, list[dict]] = {}
+    for c in calls:
+        by_stage.setdefault(c["stage"], []).append(c)
+
+    print(f"{'stage':40} {'calls':>5} {'re-asked':>8} {'median s':>8} {'max s':>7} "
+          f"{'med out':>7} {'max out':>7} {'med in':>7}")
+    per_step = 0.0
+    for stage, rows in sorted(by_stage.items()):
+        ok = [r for r in rows if r["problem"] is None]
+        seconds = [r["elapsed_s"] for r in rows]
+        out = [r["usage"].get("completion_tokens", 0) for r in rows]
+        inp = [r["usage"].get("prompt_tokens", 0) for r in rows]
+        print(f"{stage:40} {len(rows):5} {len(rows) - len(ok):8} {statistics.median(seconds):8.1f} "
+              f"{max(seconds):7.1f} {statistics.median(out):7.0f} {max(out):7} {statistics.median(inp):7.0f}")
+        # Time per step: every call the stage made, re-asks included, per successful call.
+        per_step += sum(seconds) / max(len(ok), 1)
+    if max_tokens:
+        peak = max(r["usage"].get("completion_tokens", 0) for r in calls)
+        print(f"\nlongest answer: {peak} of max_tokens {max_tokens} ({100 * peak / max_tokens:.0f}%)")
+    problems = [f"{r['stage']}: {r['problem']}" for r in calls if r["problem"]]
+    for p in problems[:10]:
+        print(f"problem  {p}")
+
+    arm = TRAIN_STEPS + args.repeats * EVAL_STEPS
+    print(f"\nper weekly step: {per_step / 60:.1f} min (one call per stage)")
+    print(f"one arm, {TRAIN_STEPS} training + {args.repeats} x {EVAL_STEPS} evaluation steps: "
+          f"{arm * per_step / 3600:.0f} h = {arm * per_step / 86400:.1f} days")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("--config", default="configs/exp/trading/SPY.py",
+                    help="arm config whose provider settings to use")
+    ap.add_argument("--base-url", default=None, help="override provider.base_url")
+    ap.add_argument("--route", default=None, choices=("rocco", "openrouter"),
+                    help="probe this route instead of the config's (e.g. openrouter for Gemini)")
+    ap.add_argument("--summarize", default=None, metavar="RUN_FOLDER",
+                    help="summarise calls.jsonl under this folder (relative to agent/) instead")
+    ap.add_argument("--repeats", type=int, default=5, help="evaluation repeats per arm, for --summarize")
+    args = ap.parse_args()
+    return summarize(args) if args.summarize else probe(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

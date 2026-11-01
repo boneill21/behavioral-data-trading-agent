@@ -20,6 +20,7 @@ install_snapshot_fix()
 from harness.memory_fix import install as install_memory_fix
 install_memory_fix()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
+import harness.rocco_provider  # noqa: F401  registers RoccoProvider (the scored runs)
 import harness.offline_provider  # noqa: F401  registers OfflineTestProvider (tests only)
 from harness.checkpoints import prune as prune_checkpoints
 
@@ -108,6 +109,8 @@ def main():
     cfg.dump(os.path.join(exp_path, 'config.py'))
 
     provider = PROVIDER.build(cfg.provider)
+    if hasattr(provider, "start_receipts"):  # RoccoProvider: calls.jsonl in the run folder
+        provider.start_receipts(exp_path)
 
     dataset = DATASET.build(cfg.dataset)
     cfg.train_environment["dataset"] = dataset

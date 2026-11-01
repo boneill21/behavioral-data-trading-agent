@@ -31,6 +31,8 @@ other than what was intended, so a run "works" and the result is quietly wrong.
     "no trading chart yet" crashes the first step
   memories added in the same second overwrite        main.py installs harness/memory_fix
     each other (one per news item, per step)
+  a stage's `model` overrides the provider's, so      every stage names the provider's model
+    one left on a GPT pin goes to the wrong model
   a resumed training run saves its final memory      main.py saves to the run's own memory/
     over the checkpoint it loaded from                  and prunes old snapshots each day
 
@@ -40,7 +42,7 @@ the environment that will run the agent):
                       .venv/bin/python harness/check_templates.py --show valid/decision
 Exit 0 = no FAIL. WARN lines do not fail the check.
 
-Needs only beautifulsoup4 (already a finagent dependency) and numpy.
+Needs only beautifulsoup4, numpy and mmengine (all finagent dependencies).
 """
 
 from __future__ import annotations
@@ -263,6 +265,7 @@ def check_configs(report: Report):
             for key in ASSET_KEYS:
                 if not str(info.get(key, "")).strip():
                     report.fail(where, f"asset_infos[{symbol!r}] lacks {key!r}")
+        check_stage_models(path, report, where)
         # Embargo: training reflections are written with sight of the next
         # long_term_next_date_range trading days, and training Kline charts show
         # them. Those memories are retrieved during evaluation, so the gap must
@@ -292,6 +295,19 @@ def check_configs(report: Report):
                         f"ahead, so the gap needs {required}+ {unit}")
 
 
+def check_stage_models(path: Path, report: Report, where: str):
+    """Each stage's `model` overrides the provider's, so they must name the served model."""
+    from mmengine.config import Config
+    cfg = Config.fromfile(str(path))
+    served = cfg.provider.get("model")
+    if served is None:
+        return
+    for step in STEPS:
+        if cfg[step].get("model") != served:
+            report.fail(where, f"{step} asks for model {cfg[step].get('model')!r} but the provider "
+                        f"serves {served!r}; the first {step} call would be refused")
+
+
 def check_main_and_assets(report: Report):
     main = (AGENT / "main.py").read_text()
     call = re.search(r"plots\.plot_kline\(([^)]*)\)", main)
@@ -318,6 +334,9 @@ def check_main_and_assets(report: Report):
         report.fail("main.py", "training must save its final memory to the run's own memory/ "
                     "folder; with memory.save_local(memory_path=cfg.memory_path) a resumed run "
                     "writes it over the checkpoint it loaded, and run_arm.py finds none")
+    if "import harness.rocco_provider" not in main or "provider.start_receipts(exp_path)" not in main:
+        report.fail("main.py", "harness/rocco_provider is not registered, or its receipts "
+                    "(calls.jsonl per run) are not started")
     if "prune_checkpoints(memory_path)" not in main:
         report.fail("main.py", "daily memory snapshots are not pruned (harness/checkpoints.py); "
                     "each holds the whole memory, so a long run grows to gigabytes")

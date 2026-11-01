@@ -31,7 +31,8 @@ ACTIONS = ("BUY", "HOLD", "SELL")
 class OfflineTestProvider:
 
     def __init__(self, provider_cfg_path=None, seed: int | None = 0, temperature: float = 1.0,
-                 embedding_dim: int = 16, fail_on_decision: int | None = None) -> None:
+                 embedding_dim: int = 16, fail_on_decision: int | None = None,
+                 **real_provider_settings) -> None:  # the config's Rocco keys; unused
         self.seed, self.temperature = seed, temperature
         self.embedding_dim = embedding_dim
         self.fail_on_decision = fail_on_decision
