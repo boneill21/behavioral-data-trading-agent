@@ -132,7 +132,7 @@ the market:
 | | rule | with gpt-4o-2024-08-06 (cutoff 2023-10-01) |
 |---|---|---|
 | evaluation start | first day of the month after the model's knowledge cutoff | 2023-11-01 |
-| evaluation end | last date every bundle feature has data | 2026-08-12 in the configs. Since the GDELT backfill of 2026-11-01 the data allow **2026-09-22**, where the music features end (the collectors last ran then); not yet applied, with the other open dates |
+| evaluation end | last date every bundle feature has data | 2026-08-12 in the configs. The frozen snapshot (below) has every feature through **2026-10-31**; not yet applied, with the other open dates |
 | training | the 12 months ending at least 15 weeks before evaluation | 2022-07-15 → 2023-07-15 |
 
 Why each one:
@@ -166,19 +166,16 @@ from it before any scored run.
 | Qwen3.8-27B (Rocco) | **none published.** Alibaba publishes no cutoff for any Qwen model; Epoch AI lists it as "Unknown". The only figure is a Hugging Face user reporting the model *says* "early 2025", which is not evidence. | 2026-08-14 | [Epoch AI](https://epoch.ai/models/qwen-3-8-27b), [HF discussion #8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8/discussions/8) |
 | Gemini 3.8 Flash (OpenRouter) | **March 2026**, with a caveat: "users can expect updated information for some domains while in others they may experience the model's knowledge is limited to January 2025 (in line with the Gemini 3 Model Family)". OpenRouter's catalog lists no cutoff. | 2026-09-02 | [Google model card](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf) (published September 2026) |
 
-What the rule above would give, with the evaluation end at 2026-09-22 (the
-data's end after the GDELT backfill; the configs still say 2026-08-12):
+What the rule above would give, with the evaluation end at 2026-10-31 (the
+frozen snapshot's end; the configs still say 2026-08-12):
 
 | cutoff taken as | evaluation start | weekly bars | 4-week blocks | training must end by |
 |---|---|---|---|---|
-| gpt-4o's 2023-10 (current configs) | 2023-11-01 | 151 | 37 | 2023-07-19 |
-| January 2025 (Gemini's caveat; Qwen's self-report) | 2025-02-01 | 85 | 21 | 2024-10-19 |
-| March 2026 (Gemini's stated cutoff) | 2026-04-01 | 25 | 6 | 2025-12-17 |
+| gpt-4o's 2023-10 (current configs) | 2023-11-01 | 157 | 39 | 2023-07-19 |
+| January 2025 (Gemini's caveat; Qwen's self-report) | 2025-02-01 | 91 | 22 | 2024-10-19 |
+| March 2026 (Gemini's stated cutoff) | 2026-04-01 | 31 | 7 | 2025-12-17 |
 
-Pushing the end further needs the daily collectors brought up to date (music
-and search stop on 2026-09-22); GDELT tone now runs to 2026-10-31.
-
-So on Gemini's own figure the rule leaves 25 weeks, too few to bootstrap. For
+So on Gemini's own figure the rule leaves 31 weeks, too few to bootstrap. For
 Qwen nothing published fixes a date at all. Neither published figure says
 whether the model remembers **SPY's prices**, which is what the rule guards
 against. [`harness/cutoff_probe.py`](harness/cutoff_probe.py) (a draft) asks
@@ -470,7 +467,17 @@ decisions that must be written down and not revisited:
    both configs; Stage 0 checks each stage names it). The reflection modules
    send rendered charts, so the served route must take images (pilot).
    Freeze the server build: `calls.jsonl` records what it reported.
-2. **The feature bundle.** `BUNDLE` in `harness/build_guidance.py`.
+2. **The feature bundle, and the data behind it.** `BUNDLE` in
+   `harness/build_guidance.py`, built only from the frozen feature-matrix
+   snapshot it names (commit `405b8ed`, collection through 2026-11-01; Stage 0
+   and the build both refuse any other). The daily collection re-fetches Google
+   Trends in full and rescales its whole history, so a rebuilt matrix changes
+   past search values: between the 2026-09-20 and 2026-11-01 fetches the six
+   search features correlated 0.91-0.96 over the study window and the sentiment
+   label differed on 19% of days. Limitation to state: each stored Trends value
+   is scaled against a window that runs past its own date, and no point-in-time
+   archive exists to avoid that. Spotify has no snapshot for 2026-09-24 or
+   2026-10-05 (neither is a weekly bar date).
 3. **The verbalisation.** How numeric features become prose. This is the one
    place analyst judgement enters the treatment.
 4. **Asset and date range.** `SPY`, with dates derived from the model's

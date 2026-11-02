@@ -33,6 +33,8 @@ other than what was intended, so a run "works" and the result is quietly wrong.
     each other (one per news item, per step)
   a stage's `model` overrides the provider's, so      every stage names the provider's model
     one left on a GPT pin goes to the wrong model
+  a rebuilt feature matrix rescales past search      the matrix is the frozen snapshot
+    values; guidance from it changes the treatment      build_guidance.py names
   a resumed training run saves its final memory      main.py saves to the run's own memory/
     over the checkpoint it loaded from                  and prunes old snapshots each day
 
@@ -337,6 +339,12 @@ def check_main_and_assets(report: Report):
     if "import harness.rocco_provider" not in main or "provider.start_receipts(exp_path)" not in main:
         report.fail("main.py", "harness/rocco_provider is not registered, or its receipts "
                     "(calls.jsonl per run) are not started")
+    sys.path.insert(0, str(AGENT / "harness"))
+    from build_guidance import FEATURE_MATRIX, FROZEN_MATRIX_COMMIT, FROZEN_MATRIX_SHA256, matrix_sha256
+    if matrix_sha256(FEATURE_MATRIX) != FROZEN_MATRIX_SHA256:
+        report.fail("data", f"Data Pipelining/data/feature_matrix.csv is not the frozen snapshot "
+                    f"from commit {FROZEN_MATRIX_COMMIT}; guidance built from it would carry "
+                    "rescaled search values (harness/build_guidance.py)")
     if "prune_checkpoints(memory_path)" not in main:
         report.fail("main.py", "daily memory snapshots are not pruned (harness/checkpoints.py); "
                     "each holds the whole memory, so a long run grows to gigabytes")

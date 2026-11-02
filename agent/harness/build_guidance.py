@@ -42,12 +42,28 @@ FEATURE BUNDLE — FREEZE THIS BEFORE LOOKING AT ANY RETURNS.
   one place the analyst's judgement enters the treatment, so it is written out
   explicitly rather than generated, and it must be frozen in week 1 alongside
   the asset and date range.
+
+THE DATA ARE FROZEN TOO, AS ONE SNAPSHOT OF THE FEATURE MATRIX.
+  The daily collection (.github/workflows/daily-collection.yml) re-fetches the
+  Google Trends history in full on every run, and Trends rescales that whole
+  history each time, so rebuilding the matrix changes PAST search values, not
+  just new ones. Between the 2026-09-20 and 2026-11-01 fetches the six search
+  features correlated only 0.91-0.96 over the study window, and the sentiment
+  label below differed on 19% of days. A treatment arm built from "the current
+  matrix" would differ with the build date. So build() refuses any matrix but
+  FROZEN_MATRIX_SHA256, the one committed in FROZEN_MATRIX_COMMIT.
+
+  Known limitation, stated rather than fixed: each stored value is scaled
+  against the whole fetched window, which extends past its own date, so even
+  the frozen snapshot is not exactly what was knowable on each day. There is
+  no point-in-time archive of Trends to rebuild from.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import logging
 from pathlib import Path
 
@@ -58,6 +74,27 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FEATURE_MATRIX = REPO_ROOT / "Data Pipelining" / "data" / "feature_matrix.csv"
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "datasets" / "guidance"
+
+# The study's frozen snapshot of the feature matrix (see the docstring). To
+# change it deliberately, commit the new matrix, then update both lines and
+# say why in the commit.
+FROZEN_MATRIX_COMMIT = "405b8ed"  # 2026-11-01, daily collection through 2026-11-01
+FROZEN_MATRIX_SHA256 = "5b4bd0c54ca3931d18f637fad3f9fdf7a0493c7a4c4a020f4d3b9e451ffce799"
+
+
+def matrix_sha256(path: Path = FEATURE_MATRIX) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def check_frozen(path: Path = FEATURE_MATRIX) -> None:
+    digest = matrix_sha256(path)
+    if digest != FROZEN_MATRIX_SHA256:
+        raise SystemExit(
+            f"{path} is not the frozen snapshot (sha256 {digest[:12]}..., expected "
+            f"{FROZEN_MATRIX_SHA256[:12]}... from commit {FROZEN_MATRIX_COMMIT}). It was "
+            "rebuilt, and a rebuild rescales past search values. Restore it with\n"
+            f"    git checkout {FROZEN_MATRIX_COMMIT} -- \"Data Pipelining/data/feature_matrix.csv\"\n"
+            "or, to adopt a new snapshot on purpose, update FROZEN_MATRIX_* in this file.")
 DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "exp" / "trading" / "SPY.py"
 
 # The frozen bundle. (column, human label, how to format the value).
@@ -158,6 +195,9 @@ def config_literals(config: Path) -> dict:
 def build(asset: str, start: str, end: str, calib_end: str,
           min_coverage: float = 0.95) -> pd.DataFrame:
     """Rows from `start` to `end`; sentiment cut points from `start` to `calib_end`."""
+    check_frozen()
+    log.info("Feature matrix: frozen snapshot %s (sha256 %s...)",
+             FROZEN_MATRIX_COMMIT, FROZEN_MATRIX_SHA256[:12])
     columns = ["date"] + [c for c, _, _ in BUNDLE]
     frame = pd.read_csv(FEATURE_MATRIX, usecols=columns, parse_dates=["date"])
     frame = frame[(frame["date"] >= start) & (frame["date"] <= end)]
