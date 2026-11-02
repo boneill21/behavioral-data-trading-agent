@@ -44,6 +44,7 @@ agent/
 │   ├── rocco_provider.py  Qwen on Rocco (thinking on) + OpenAI embeddings; receipts
 │   ├── test_rocco_provider.py  the provider against a stub Rocco, offline
 │   ├── pilot_rocco.py     probe Rocco (text, image); size runs from a pilot
+│   ├── cutoff_probe.py    DRAFT: where the model's memory of SPY prices ends
 │   ├── seeded_provider.py per-run seed and temperature on OpenAI (gpt-4o smoke tests)
 │   ├── run_arm.py         train once per arm, then the evaluation repeats; resumes
 │   ├── checkpoints.py     finds the newest complete per-day checkpoint; prunes old ones
@@ -131,7 +132,7 @@ the market:
 | | rule | with gpt-4o-2024-08-06 (cutoff 2023-10-01) |
 |---|---|---|
 | evaluation start | first day of the month after the model's knowledge cutoff | 2023-11-01 |
-| evaluation end | last date every bundle feature has data | 2026-08-12 (GDELT tone ends here until the backfill) |
+| evaluation end | last date every bundle feature has data | 2026-08-12 in the configs. Since the GDELT backfill of 2026-11-01 the data allow **2026-09-22**, where the music features end (the collectors last ran then); not yet applied, with the other open dates |
 | training | the 12 months ending at least 15 weeks before evaluation | 2022-07-15 → 2023-07-15 |
 
 Why each one:
@@ -157,6 +158,37 @@ This departs from FinAgent and InvestorBench, which step daily.
 **OPEN: these dates are gpt-4o's.** The scored model is now Qwen3.8-27B on
 Rocco, whose knowledge cutoff is not yet established. Recompute all three rows
 from it before any scored run.
+
+### Knowledge cutoffs of the two candidate models (looked up 2026-11-01)
+
+| model | published cutoff | released | source |
+|---|---|---|---|
+| Qwen3.8-27B (Rocco) | **none published.** Alibaba publishes no cutoff for any Qwen model; Epoch AI lists it as "Unknown". The only figure is a Hugging Face user reporting the model *says* "early 2025", which is not evidence. | 2026-08-14 | [Epoch AI](https://epoch.ai/models/qwen-3-8-27b), [HF discussion #8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8/discussions/8) |
+| Gemini 3.8 Flash (OpenRouter) | **March 2026**, with a caveat: "users can expect updated information for some domains while in others they may experience the model's knowledge is limited to January 2025 (in line with the Gemini 3 Model Family)". OpenRouter's catalog lists no cutoff. | 2026-09-02 | [Google model card](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf) (published September 2026) |
+
+What the rule above would give, with the evaluation end at 2026-09-22 (the
+data's end after the GDELT backfill; the configs still say 2026-08-12):
+
+| cutoff taken as | evaluation start | weekly bars | 4-week blocks | training must end by |
+|---|---|---|---|---|
+| gpt-4o's 2023-10 (current configs) | 2023-11-01 | 151 | 37 | 2023-07-19 |
+| January 2025 (Gemini's caveat; Qwen's self-report) | 2025-02-01 | 85 | 21 | 2024-10-19 |
+| March 2026 (Gemini's stated cutoff) | 2026-04-01 | 25 | 6 | 2025-12-17 |
+
+Pushing the end further needs the daily collectors brought up to date (music
+and search stop on 2026-09-22); GDELT tone now runs to 2026-10-31.
+
+So on Gemini's own figure the rule leaves 25 weeks, too few to bootstrap. For
+Qwen nothing published fixes a date at all. Neither published figure says
+whether the model remembers **SPY's prices**, which is what the rule guards
+against. [`harness/cutoff_probe.py`](harness/cutoff_probe.py) (a draft) asks
+the model directly: for each month 2022-03 to 2026-09, SPY's month-end close
+and its direction against the month before, from memory, scored against our
+price file. 2026-09 is after both releases, so it shows what guessing looks
+like. The probe reports the last month the model still remembers. Its
+threshold and rule must be fixed in the pre-registration before it is run on
+the scored model, and the date rule then applied to its result (or revised,
+with the reason recorded) before any scored run.
 
 ## The model: Qwen on Rocco
 
@@ -191,6 +223,41 @@ Before the first run, and whenever the server build changes:
 .venv/bin/python harness/pilot_rocco.py           # 2 calls: text, and an image it must read
 .venv/bin/python harness/pilot_rocco.py --route openrouter   # the same against Gemini
 ```
+
+### Running on Rocco
+
+Set up 2026-11-01 under `ben` (Ubuntu 24.04, Python 3.12):
+
+- **Code:** `~/research`, a clone of `agent-harness` from a git bundle (Rocco
+  has no GitHub credentials; remote `bundle` points at
+  `~/research-setup/research.bundle`). To update it from the laptop, run this
+  from the repository root after committing:
+  ```bash
+  git bundle create /tmp/research.bundle agent-harness
+  scp -P 13110 -i ~/.ssh/ben_rocco_ed25519 /tmp/research.bundle ben@rocco.cs.wm.edu:research-setup/
+  ssh -p 13110 -i ~/.ssh/ben_rocco_ed25519 ben@rocco.cs.wm.edu 'cd ~/research && git pull -q bundle agent-harness && git log --oneline -1'
+  ```
+  Datasets are gitignored and were copied separately; copy them again after a
+  rebuild.
+- **Environment:** `agent/.venv`, installed with the laptop's exact package
+  versions as constraints (`~/research-setup/laptop-freeze.txt`).
+- **Charts:** the system browser is Ubuntu's snap Chromium, which Selenium cannot
+  drive. `harness/snapshot_fix.py` therefore uses Chrome for Testing, which
+  Selenium downloads to `~/.cache/selenium` (Chrome 156, about 430 MB), without
+  its sandbox (see that file for why that is safe here).
+- **Keys:** create `~/research/.env` yourself with `OPENAI_API_KEY` (embeddings)
+  and `chmod 600` it. The home directory is readable by the `grad` group.
+- **Run:** inside `tmux`, so a dropped SSH session does not stop the run, and
+  against the local port rather than the tunnel:
+  ```bash
+  tmux new -s control
+  cd ~/research/agent && .venv/bin/python harness/run_arm.py --arm control \
+      --cfg-options provider.base_url=http://127.0.0.1:8000/v1
+  ```
+- **Disk:** the shared disk was 98% full (23 GB free) on 2026-11-01.
+
+Verified there: Stage 0, `check_arms`, the evaluator (10/10), the provider
+(15/15) and the end-to-end resume test with real charts (5/5).
 
 Both reflection stages send chart images. If the image probe fails, the served
 route does not take images and those stages need a text version of their
