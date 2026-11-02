@@ -1,0 +1,4 @@
+rank,title,description,url,published_at,source,entity_count,provider_sentiment_avg,sentiment_compound,sentiment_pos,sentiment_neu,sentiment_neg
+1,Official Website of Reserve Bank of India,Notifications - Reserve Bank of India,https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13744&Mode=0,2026-10-23T17:30:00.000000Z,rbi.org.in,0,,0.0,0.0,1.0,0.0
+2,Official Website of Reserve Bank of India,Press Releases - Reserve Bank of India,https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63858,2026-10-23T17:30:00.000000Z,rbi.org.in,0,,0.0,0.0,1.0,0.0
+3,Official Website of Reserve Bank of India,Press Releases - Reserve Bank of India,https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63857,2026-10-23T17:20:00.000000Z,rbi.org.in,0,,0.0,0.0,1.0,0.0
