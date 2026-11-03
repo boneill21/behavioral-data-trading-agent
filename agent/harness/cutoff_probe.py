@@ -158,6 +158,7 @@ def main() -> int:
     out = AGENT / "workdir" / "probe" / f"{backend}_cutoff"
     out.mkdir(parents=True, exist_ok=True)
     if provider is not None:
+        provider.require_vision = False  # text only
         if args.effort:
             provider.reasoning_effort = args.effort
         provider.start_receipts(out)

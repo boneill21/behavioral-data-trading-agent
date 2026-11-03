@@ -3,7 +3,7 @@ Tests for harness/rocco_provider.py. Run from agent/:  .venv/bin/python harness/
 (pytest-compatible, but pytest is not required.)
 
 No model is called. Each test starts a stub of the Rocco API on a free local
-port (vLLM's /v1/chat/completions, /v1/models and /version) that answers from a
+port (the server's /v1/chat/completions, /v1/models and /props) that answers from a
 script and records every request body, so the tests check what would go on the
 wire. Neither OpenAI nor OpenRouter is contacted: embeddings are not exercised
 here (they are upstream's code), only where their client points, and the
@@ -18,6 +18,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -70,6 +71,9 @@ class Stub:
 
     def __init__(self, *script, models=None):
         self.script, self.bodies = list(script), []
+        self.props_status = 200
+        self.props = {"model_path": "/models/Qwen3.8-27B-UD-Q4_K_M.gguf", "chat_template": "t",
+                      "build_info": "stub", "modalities": {"vision": True}}
         self.models = models or [{"id": "rocco", "object": "model", "created": 0,
                                   "owned_by": "vllm", "max_model_len": 32768}]
         stub = self
@@ -89,8 +93,8 @@ class Stub:
             def do_GET(self):
                 if self.path == "/v1/models":
                     self.send(200, {"object": "list", "data": stub.models})
-                elif self.path == "/version":
-                    self.send(200, {"version": "stub-0.0"})
+                elif self.path == "/props":
+                    self.send(stub.props_status, stub.props)
                 else:
                     self.send(404, {})
 
@@ -152,7 +156,9 @@ def test_request_matches_the_rocco_contract_and_returns_only_the_answer():
             start, call = receipts(Path(run) / "calls.jsonl")
             assert start["event"] == "start" and start["settings"]["seed"] == 3
             assert start["server"]["models"][0]["max_model_len"] == 32768
-            assert start["server"]["version"] == {"version": "stub-0.0"}
+            props = start["server"]["props"]
+            assert props["model_path"].endswith("UD-Q4_K_M.gguf") and props["build_info"] == "stub"
+            assert "chat_template" not in props and len(props["chat_template_sha256"]) == 64
             assert call["thinking"] == "Let me think." and call["answer"] == DECISION
             assert call["seed"] == body["seed"] and call["images"] == 1 and call["problem"] is None
     finally:
@@ -241,6 +247,76 @@ def test_a_rejected_request_stops_at_once():
             assert len(stub.bodies) == 1
         else:
             raise AssertionError("a 400 was not raised")
+    finally:
+        stub.close()
+
+
+def test_the_wrong_model_file_stops_the_run_at_start_and_mid_run():
+    stub = Stub(reply())
+    try:
+        with tempfile.TemporaryDirectory() as run:
+            provider = stub.provider(served_file="Qwen3.8-27B-UD-Q4_K_M.gguf")
+            provider.start_receipts(run)
+            assert provider.create_completion(MESSAGES)[0] == DECISION
+            stub.props = {**stub.props, "model_path": "/models/Qwen3.8-27B-Uncensored.gguf"}
+            for action in (lambda: provider.create_completion(MESSAGES),
+                           lambda: stub.provider(served_file="Qwen3.8-27B-UD-Q4_K_M.gguf").start_receipts(run)):
+                try:
+                    action()
+                except ValueError as exc:
+                    assert "Uncensored" in str(exc)
+                else:
+                    raise AssertionError("other weights were accepted")
+            assert len(stub.bodies) == 1  # no request reached the other model
+    finally:
+        stub.close()
+
+
+def test_missing_vision_stops_finagent_but_not_a_text_only_caller():
+    stub = Stub(reply())
+    stub.props = {**stub.props, "modalities": {"vision": False}}
+    try:
+        with tempfile.TemporaryDirectory() as run:
+            try:
+                stub.provider().start_receipts(run)
+            except ValueError as exc:
+                assert "vision" in str(exc)
+            else:
+                raise AssertionError("FinAgent would have started with no way to read charts")
+            provider = stub.provider()
+            provider.require_vision = False
+            provider.start_receipts(run)
+            assert provider.create_completion(MESSAGES)[0] == DECISION
+    finally:
+        stub.close()
+
+
+def test_an_unsupported_image_is_not_retried():
+    stub = Stub((500, {"error": {"code": 500, "type": "server_error", "message":
+                                 "image input is not supported - hint: provide the mmproj"}}))
+    try:
+        started = time.monotonic()
+        try:
+            stub.provider(retry_interval=30).create_completion(MESSAGES)
+        except InternalServerError:
+            assert len(stub.bodies) == 1 and time.monotonic() - started < 10
+        else:
+            raise AssertionError("the rejection was not raised")
+    finally:
+        stub.close()
+
+
+def test_an_unreachable_props_is_waited_out_like_any_outage():
+    stub = Stub(reply())
+    stub.props_status = 503
+    try:
+        with tempfile.TemporaryDirectory() as run:
+            provider = stub.provider(served_file="Qwen3.8-27B-UD-Q4_K_M.gguf", retry_interval=0.2)
+            provider.start_receipts(run)  # recorded, not fatal
+            threading.Timer(0.5, lambda: setattr(stub, "props_status", 200)).start()
+            assert provider.create_completion(MESSAGES)[0] == DECISION
+            records = receipts(Path(run) / "calls.jsonl")
+            assert "props_error" in records[0]["server"] and "retry" in [r["event"] for r in records]
     finally:
         stub.close()
 
@@ -388,6 +464,15 @@ def test_run_arm_will_not_continue_a_folder_made_on_another_route():
             raise AssertionError("a Rocco folder would have been continued on Gemini")
         (run / "config.py").write_text(f"provider = dict({', '.join(f'{k}={v!r}' for k, v in GEMINI_ROUTE.items())})\n")
         check_same_route(run, GEMINI_ROUTE)
+        rocco = {"backend": "rocco", "model": "rocco", "reasoning_effort": "xhigh"}
+        (run / "config.py").write_text('provider = dict(backend="rocco", model="rocco", '
+                                       'reasoning_effort="xhigh", served_file="old.gguf")\n')
+        try:
+            check_same_route(run, {**rocco, "served_file": "new.gguf"})
+        except SystemExit as exc:
+            assert "served_file" in str(exc)
+        else:
+            raise AssertionError("a run on other weights would have been continued")
 
 
 if __name__ == "__main__":

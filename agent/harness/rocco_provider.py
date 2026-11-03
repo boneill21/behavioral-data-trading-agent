@@ -3,6 +3,7 @@ Chat with Qwen on Rocco, or with a model on OpenRouter; embed with OpenAI.
 
     provider = dict(type="RoccoProvider", embedding_cfg_path="configs/openai_config.json",
                     backend="rocco", base_url="http://127.0.0.1:18000/v1", model="rocco",
+                    served_file="Qwen3.8-27B-UD-Q4_K_M.gguf",
                     reasoning_effort="xhigh", seed=42, temperature=1.0,
                     top_p=0.95, top_k=20, min_p=0.0, max_tokens=16384)
 
@@ -17,7 +18,7 @@ of the workbench's temperature 0 / seed 42 it uses Qwen's recommended thinking
 sampling with the repeat's seed (run_arm.py sets provider.seed=k).
 
 - Only the final answer goes back to FinAgent. The model's thinking arrives
-  separately (vLLM's reasoning parser) or inline before </think>; either way
+  separately (the server's reasoning parser) or inline before </think>; either way
   it is kept out of the XML FinAgent parses, and saved in the receipts.
 - A response counts only if it finished (finish_reason "stop"), has a non-empty
   answer, and shows thinking. Otherwise it is asked again, up to
@@ -31,12 +32,19 @@ sampling with the repeat's seed (run_arm.py sets provider.seed=k).
   alone can use up; this uses `max_tokens`, counting thinking.
 - Connection failures, timeouts, 429 and 5xx are retried every `retry_interval`
   seconds for up to `outage_seconds`, then the run stops; run_arm.py resumes it
-  from the newest checkpoint. A 400 (e.g. an image the server cannot take)
-  stops it at once.
+  from the newest checkpoint. A 400, or llama.cpp's 500 for an image it cannot
+  take, stops it at once.
 - Stage configs name the model; any name but `model` is refused, so a stage
   still pinned to an upstream GPT model fails on its first call.
-- A sampling setting of None is not sent. top_k and min_p are vLLM extensions
-  that, for example, Gemini on OpenRouter does not take.
+- A sampling setting of None is not sent. top_k and min_p are extensions that,
+  for example, Gemini on OpenRouter does not take.
+
+What Rocco serves (llama.cpp). The server calls every model "rocco", so the name
+cannot show which weights answered, and they have changed before. Before every
+request this reads the server's /props and stops the run if the model file is
+not `served_file`, or if `require_vision` is set and no vision file is loaded:
+both reflection stages send charts. Text-only callers (the cutoff probe) clear
+require_vision. An unreachable /props is treated as an outage.
 
 OpenRouter (backend="openrouter", key OPENROUTER_API_KEY): the URL is fixed,
 thinking is requested as `reasoning` with exclude=False, and routing may not
@@ -52,8 +60,8 @@ OPENAI_BASE_URL meant for Rocco cannot redirect it.
 
 Receipts: main.py calls start_receipts(run folder). Each run folder then gets
 calls.jsonl: a "start" line with these settings and what the server reports
-(/v1/models, vLLM /version), then one line per request with the stage, seed,
-finish reason, token usage, time taken, answer and thinking.
+(/v1/models, /props), then one line per request with the stage, seed, finish
+reason, token usage, time taken, answer and thinking.
 """
 
 from __future__ import annotations
@@ -75,7 +83,10 @@ from finagent.registry import PROVIDER
 
 OPENAI_URL = "https://api.openai.com/v1"
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
-RETRYABLE = (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError)
+RETRYABLE = (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError,
+             requests.RequestException)
+PROPS_RECORDED = ("model_path", "model_alias", "model_ftype", "build_info", "modalities",
+                  "total_slots", "chat_template_caps", "default_generation_settings")
 
 
 class IncompleteResponse(RuntimeError):
@@ -86,7 +97,8 @@ class IncompleteResponse(RuntimeError):
 class RoccoProvider(OpenAIProvider):
 
     def __init__(self, embedding_cfg_path, base_url: str = "http://127.0.0.1:18000/v1",
-                 model: str = "rocco", backend: str = "rocco", reasoning_effort: str = "xhigh",
+                 model: str = "rocco", backend: str = "rocco", served_file: str | None = None,
+                 require_vision: bool = True, reasoning_effort: str = "xhigh",
                  seed: int | None = 42, temperature: float = 1.0, top_p: float = 0.95,
                  top_k: int | None = 20, min_p: float | None = 0.0, max_tokens: int = 16384,
                  timeout: float = 1200.0, incomplete_tries: int = 3,
@@ -106,6 +118,7 @@ class RoccoProvider(OpenAIProvider):
         self.chat = OpenAI(api_key=key, base_url=base_url, timeout=timeout, max_retries=0)
 
         self.base_url, self.model, self.backend = base_url, model, backend
+        self.served_file, self.require_vision = served_file, require_vision
         self.reasoning_effort, self.seed = reasoning_effort, seed
         self.temperature, self.top_p, self.top_k, self.min_p = temperature, top_p, top_k, min_p
         self.max_tokens, self.timeout = max_tokens, timeout
@@ -116,7 +129,8 @@ class RoccoProvider(OpenAIProvider):
 
     def settings(self) -> dict:
         return {k: getattr(self, k) for k in (
-            "backend", "base_url", "model", "reasoning_effort", "seed", "temperature", "top_p",
+            "backend", "base_url", "model", "served_file", "require_vision",
+            "reasoning_effort", "seed", "temperature", "top_p",
             "top_k", "min_p", "max_tokens", "timeout", "incomplete_tries", "outage_seconds",
             "retry_interval")} | {"embedding_model": self.embedding_model}
 
@@ -126,10 +140,13 @@ class RoccoProvider(OpenAIProvider):
         """Append to <run_dir>/calls.jsonl from now on; record the settings and the server."""
         self.receipt_path = Path(run_dir) / "calls.jsonl"
         server = self.server_info()
-        self.log({"event": "start", "settings": self.settings(), "server": server})
+        self.log({"event": "start", "settings": self.settings(),
+                  "server": {k: v for k, v in server.items() if k != "raw_props"}})
         served = [m.get("id") for m in server.get("models", [])]
         if self.backend == "rocco" and served and self.model not in served:
             raise ValueError(f"Rocco serves {served}, not {self.model!r}; fix provider.model")
+        if self.backend == "rocco" and "raw_props" in server:
+            self.verify_served(server.pop("raw_props"))
         if self.backend == "openrouter" and "models_error" not in server:
             if not served:
                 raise ValueError(f"{self.model!r} is not in the OpenRouter catalog")
@@ -147,11 +164,30 @@ class RoccoProvider(OpenAIProvider):
             info["models_error"] = repr(exc)
         if self.backend == "rocco":
             try:
-                reply = requests.get(self.base_url.removesuffix("/v1") + "/version", timeout=10)
-                info["version"] = reply.json() if reply.ok else f"HTTP {reply.status_code}"
+                props = self.fetch_props()
+                info["raw_props"] = props
+                info["props"] = {k: props.get(k) for k in PROPS_RECORDED} | {
+                    "chat_template_sha256":
+                        hashlib.sha256(str(props.get("chat_template")).encode()).hexdigest()}
             except Exception as exc:  # noqa: BLE001
-                info["version_error"] = repr(exc)
+                info["props_error"] = repr(exc)
         return info
+
+    def fetch_props(self) -> dict:
+        reply = requests.get(self.base_url.removesuffix("/v1") + "/props", timeout=10)
+        reply.raise_for_status()
+        return reply.json()
+
+    def verify_served(self, props: dict) -> None:
+        """Stop unless the server is running the expected file, with vision if it is needed."""
+        path = str(props.get("model_path", ""))
+        if self.served_file and Path(path).name != self.served_file:
+            raise ValueError(f"The server is running {path!r}, not {self.served_file!r}. Results "
+                             "from different weights must not be pooled; if the change is "
+                             "intended, set served_file in the config and use a new --workdir.")
+        if self.require_vision and not (props.get("modalities") or {}).get("vision"):
+            raise ValueError("The server has no vision file loaded (/props modalities.vision is "
+                             "false), and both reflection stages send chart images.")
 
     def log(self, record: dict) -> None:
         if self.receipt_path is None:
@@ -225,8 +261,12 @@ class RoccoProvider(OpenAIProvider):
         deadline = time.monotonic() + self.outage_seconds
         while True:
             try:
+                if self.backend == "rocco":
+                    self.verify_served(self.fetch_props())
                 return self.chat.chat.completions.create(**body)
             except RETRYABLE as exc:
+                if "image input is not supported" in str(exc):
+                    raise  # llama.cpp's 500 for this; waiting will not change the answer
                 if time.monotonic() + self.retry_interval > deadline:
                     self.log({"event": "gave_up", "stage": stage, "error": repr(exc)})
                     raise
@@ -263,8 +303,8 @@ def request_seed(seed: int | None, digest: str, asked: int) -> int | None:
 
 
 def split_thinking(message: dict) -> tuple[str, str]:
-    """(answer, thinking). vLLM's reasoning parser returns thinking as `reasoning`
-    or `reasoning_content`; without the parser it arrives inline, ending in </think>."""
+    """(answer, thinking). A reasoning parser returns thinking as `reasoning` or
+    `reasoning_content`; without one it arrives inline, ending in </think>."""
     answer = message.get("content") or ""
     thinking = message.get("reasoning") or message.get("reasoning_content") or ""
     if "</think>" in answer:

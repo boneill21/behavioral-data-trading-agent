@@ -90,6 +90,7 @@ def ask(provider, label: str, content) -> str | None:
 
 def probe(args) -> int:
     provider = provider_from_config(args.config, args.base_url, args.route)
+    provider.require_vision = False  # this probe reports on images rather than requiring them
     run = AGENT / "workdir" / "pilot" / f"{provider.backend}_check"
     run.mkdir(parents=True, exist_ok=True)
     provider.start_receipts(run)

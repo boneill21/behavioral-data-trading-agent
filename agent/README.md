@@ -190,8 +190,9 @@ before any scored run.
 
 ## The model: Qwen on Rocco
 
-Both arms call Qwen3.8-27B on the lab's Rocco server through
-[`harness/rocco_provider.py`](harness/rocco_provider.py), with thinking on
+Both arms call stock Qwen3.8-27B, 4-bit (`unsloth/Qwen3.8-27B-GGUF`, file
+`Qwen3.8-27B-UD-Q4_K_M.gguf`), served by llama.cpp on the lab's Rocco server,
+through [`harness/rocco_provider.py`](harness/rocco_provider.py), with thinking on
 (effort `xhigh`, as the workbench verified), Qwen's recommended thinking
 sampling (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the repeat's seed.
 Only the final answer reaches FinAgent; an answer that was cut off, empty or
@@ -199,6 +200,13 @@ came without thinking is asked again with a new seed, at most 3 times. Each run
 folder gets `calls.jsonl`: the settings, what the server reported it was
 serving, and every request with its stage, seed, tokens, time, answer and
 thinking. Embeddings stay on OpenAI (`text-embedding-3-large`).
+
+The server calls any model `rocco`, so the name does not identify the weights.
+The provider reads `/props` before every request and stops the run if the file
+is not the config's `served_file` or no vision file is loaded; `run_arm.py` also
+refuses a folder made with another `served_file`. Results from different weights
+must not be pooled. On 2026-11-03 the server took text but rejected images
+(no `mmproj` loaded), and FinAgent cannot run until one is.
 
 **The other route: Gemini 3.8 Flash on OpenRouter.** Set `route = "openrouter"`
 in both configs (`check_arms.py` holds them equal) and add `OPENROUTER_API_KEY`

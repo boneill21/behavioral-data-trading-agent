@@ -7,10 +7,11 @@
 # Adapted from upstream configs/finagent/exp/trading/AAPL.py. The upstream
 # model pins (gpt-4-1106-preview, gpt-4-vision-preview) are retired.
 #
-# MODEL: Qwen3.8-27B served on Rocco (harness/rocco_provider.py), thinking on;
+# MODEL: stock Qwen3.8-27B, 4-bit (unsloth GGUF), served on Rocco by llama.cpp
+# (harness/rocco_provider.py), thinking on;
 # Gemini 3.8 Flash on OpenRouter is the alternative route (`route` below).
-# Both reflection modules send chart images; that Rocco accepts them is an
-# assumption the pilot checks (harness/pilot_rocco.py).
+# Both reflection modules send chart images, so the server must have a vision
+# file loaded; the provider stops the run if it does not.
 # OPEN: the dates below still follow gpt-4o-2024-08-06's knowledge cutoff
 # (2023-10-01) by the rule in README "Choosing the dates". Recompute them from
 # Qwen's cutoff once it is established, before any scored run.
@@ -133,6 +134,7 @@ memory = dict(
 # THE MODEL ROUTE, the same in both arms (check_arms.py). Change `route` in both
 # files to switch; run_arm.py refuses to continue a run made on another route.
 #   rocco       Qwen3.8-27B on Rocco, thinking effort xhigh (workbench-verified).
+#               The server calls any model "rocco"; served_file pins the weights.
 #               Sampling: Qwen's recommendation for thinking mode.
 #   openrouter  Gemini 3.8 Flash through OpenRouter (OPENROUTER_API_KEY). Its
 #               catalog entry takes temperature, top_p and seed but not top_k or
@@ -142,6 +144,7 @@ memory = dict(
 route = "rocco"
 routes = dict(
     rocco=dict(backend="rocco", base_url="http://127.0.0.1:18000/v1", model="rocco",
+               served_file="Qwen3.8-27B-UD-Q4_K_M.gguf",
                reasoning_effort="xhigh", temperature=1.0, top_p=0.95, top_k=20, min_p=0.0),
     openrouter=dict(backend="openrouter", model="google/gemini-3.8-flash",
                     reasoning_effort="high", temperature=1.0, top_p=0.95, top_k=None, min_p=None),

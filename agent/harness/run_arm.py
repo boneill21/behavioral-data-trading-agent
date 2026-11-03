@@ -120,7 +120,7 @@ def check_same_route(run_dir: Path, provider: dict) -> None:
     if not saved.exists():
         return
     made = Config.fromfile(str(saved)).provider
-    for key in ("backend", "model", "reasoning_effort"):
+    for key in ("backend", "model", "served_file", "reasoning_effort"):
         if made.get(key) != provider.get(key):
             raise SystemExit(f"{run_dir} was made with provider {key}={made.get(key)!r}, but the "
                              f"config's route has {provider.get(key)!r}. Use another --workdir "
