@@ -43,6 +43,10 @@ from pathlib import Path
 AGENT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(AGENT))
 
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(AGENT.parent / ".env")  # the repository-root .env, the one main.py finds
+
 TRAIN_STEPS, EVAL_STEPS = 52, 145  # weekly bars in the configs' windows
 ANSWER = '<output><string name="answer">ANSWER</string></output>'
 
