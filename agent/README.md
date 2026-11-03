@@ -44,7 +44,7 @@ agent/
 │   ├── rocco_provider.py  Qwen on Rocco (thinking on) + OpenAI embeddings; receipts
 │   ├── test_rocco_provider.py  the provider against a stub Rocco, offline
 │   ├── pilot_rocco.py     probe Rocco (text, image); size runs from a pilot
-│   ├── cutoff_probe.py    DRAFT: where the model's memory of SPY prices ends
+│   ├── cutoff_probe.py    where the model's memory of SPY prices ends
 │   ├── seeded_provider.py per-run seed and temperature on OpenAI (gpt-4o smoke tests)
 │   ├── run_arm.py         train once per arm, then the evaluation repeats; resumes
 │   ├── checkpoints.py     finds the newest complete per-day checkpoint; prunes old ones
@@ -57,6 +57,7 @@ agent/
 ├── tools/           upstream data download scripts (unmodified) + echarts 5.4.3
 ├── datasets/        built inputs (gitignored)
 ├── workdir/         run outputs (gitignored)
+├── PREREGISTRATION.md  dated decisions fixed before seeing their results
 └── main.py          upstream entry point, lightly changed (see VENDOR.md)
 ```
 
@@ -178,14 +179,14 @@ frozen snapshot's end; the configs still say 2026-08-12):
 So on Gemini's own figure the rule leaves 31 weeks, too few to bootstrap. For
 Qwen nothing published fixes a date at all. Neither published figure says
 whether the model remembers **SPY's prices**, which is what the rule guards
-against. [`harness/cutoff_probe.py`](harness/cutoff_probe.py) (a draft) asks
+against. [`harness/cutoff_probe.py`](harness/cutoff_probe.py) asks
 the model directly: for each month 2022-03 to 2026-09, SPY's month-end close
 and its direction against the month before, from memory, scored against our
 price file. 2026-09 is after both releases, so it shows what guessing looks
 like. The probe reports the last month the model still remembers. Its
-threshold and rule must be fixed in the pre-registration before it is run on
-the scored model, and the date rule then applied to its result (or revised,
-with the reason recorded) before any scored run.
+threshold and rule are fixed in [`PREREGISTRATION.md`](PREREGISTRATION.md). The
+date rule is then applied to its result (or revised, with the reason recorded)
+before any scored run.
 
 ## The model: Qwen on Rocco
 

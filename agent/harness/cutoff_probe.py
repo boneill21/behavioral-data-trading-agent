@@ -1,5 +1,5 @@
 """
-DRAFT. Estimate where a model's memory of SPY ends, from its own answers.
+Estimate where a model's memory of SPY ends, from its own answers.
 
 The date rule (README "Choosing the dates") starts evaluation after the
 model's knowledge cutoff, so the agent cannot simply remember the prices it is
@@ -24,10 +24,10 @@ Scoring, per month (median over --samples answers):
             2 months are known. Everything up to it should be treated as
             remembered; a single lucky month later on does not move it.
 The 2% threshold sits well below what continuing from the previous month gives
-(SPY's monthly moves average about 3.5% in size), and the direction check
-(50% by guessing) guards against a lucky level. THRESHOLD AND RULE ARE A DRAFT:
-fix them in the pre-registration before running this on the scored model, and
-do not adjust them after seeing its answers.
+(SPY's monthly moves average about 3.7% in size), and the direction check
+(50% by guessing) guards against a lucky level. THE THRESHOLD AND RULE ARE
+PRE-REGISTERED (PREREGISTRATION.md, 2026-11-03): do not adjust them after seeing
+a model's answers.
 
 Cost: one call per month per sample (55 months 2022-03..2026-09). On Rocco at
 xhigh effort that is about 1-2 minutes each, so roughly 1-2 hours; on Gemini
