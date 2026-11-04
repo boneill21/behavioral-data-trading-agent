@@ -12,9 +12,9 @@
 # Gemini 3.8 Flash on OpenRouter is the alternative route (`route` below).
 # Both reflection modules send chart images, so the server must have a vision
 # file loaded; the provider stops the run if it does not.
-# OPEN: the dates below still follow gpt-4o-2024-08-06's knowledge cutoff
-# (2023-10-01) by the rule in README "Choosing the dates". Recompute them from
-# Qwen's cutoff once it is established, before any scored run.
+# Dates: Qwen's memory of SPY's price level runs to about January 2025 (the
+# cutoff probe; PREREGISTRATION.md). Evaluation starts after it, and ends where
+# the frozen feature matrix does.
 #
 # ONE STEP = ONE TRADING WEEK. Every row the agent sees is a weekly bar stamped
 # with the week's last trading day, and it decides after that close. All the
@@ -42,10 +42,10 @@ trader_preference = "aggressive_trader"
 # Training ends 15+ weeks before evaluation: training reflections see the next
 # 14 weeks (long_term_next_date_range), so a shorter gap would let evaluation
 # retrieve memories written with sight of its own prices (Stage 0 checks this).
-train_start_date = "2022-07-15"
-train_end_date = "2023-07-15"
-valid_start_date = "2023-11-01"
-valid_end_date = "2026-08-12"
+train_start_date = "2023-10-19"
+train_end_date = "2024-10-19"
+valid_start_date = "2025-02-01"
+valid_end_date = "2026-10-31"
 
 # Weekly horizons: a week, about a month, about a quarter. The released daily
 # config used 1, 7 and 14 trading days. 14 is kept as the long horizon and the

@@ -57,6 +57,7 @@ agent/
 ├── tools/           upstream data download scripts (unmodified) + echarts 5.4.3
 ├── datasets/        built inputs (gitignored)
 ├── workdir/         run outputs (gitignored)
+├── results/         kept outputs: the cutoff probe's answers and receipts
 ├── PREREGISTRATION.md  dated decisions fixed before seeing their results
 └── main.py          upstream entry point, lightly changed (see VENDOR.md)
 ```
@@ -130,11 +131,11 @@ caught.
 The dates are derived from the model by a fixed rule, not chosen by looking at
 the market:
 
-| | rule | with gpt-4o-2024-08-06 (cutoff 2023-10-01) |
+| | rule | with Qwen3.8-27B (memory of SPY to about January 2025) |
 |---|---|---|
-| evaluation start | first day of the month after the model's knowledge cutoff | 2023-11-01 |
-| evaluation end | last date every bundle feature has data | 2026-08-12 in the configs. The frozen snapshot (below) has every feature through **2026-10-31**; not yet applied, with the other open dates |
-| training | the 12 months ending at least 15 weeks before evaluation | 2022-07-15 → 2023-07-15 |
+| evaluation start | first day of the month after the model's knowledge cutoff | 2025-02-01 |
+| evaluation end | last date every bundle feature has data | 2026-10-31, in the frozen snapshot |
+| training | the 12 months ending at least 15 weeks before evaluation | 2023-10-19 → 2024-10-19 |
 
 Why each one:
 
@@ -143,7 +144,7 @@ Why each one:
   to use the guidance. Training may sit before the cutoff.
 - **The gap.** Training reflections are written with 14 weeks of hindsight
   and are retrieved during evaluation, so evaluation must start at least 15
-  weeks (105 days) after training ends (Stage 0 enforces it; here 109 days).
+  weeks (105 days) after training ends (Stage 0 enforces it; here exactly 105).
 - **Length.** The bootstrap resamples 4-week blocks. This window (145 weekly
   bars) gives about 36 of them.
 
@@ -156,9 +157,11 @@ weeks; 14 is also the chart window and the decision history, because FinAgent
 computes its strategy signals on the chart's rows and three of them need 15.
 This departs from FinAgent and InvestorBench, which step daily.
 
-**OPEN: these dates are gpt-4o's.** The scored model is now Qwen3.8-27B on
-Rocco, whose knowledge cutoff is not yet established. Recompute all three rows
-from it before any scored run.
+Why January 2025: Qwen publishes no cutoff, so `harness/cutoff_probe.py` measured
+its memory of SPY's prices. The pre-registered rule gave 2023-04, but the answers
+track SPY's price level through January 2025 and stop there. The reasoning and the
+decision are in [`PREREGISTRATION.md`](PREREGISTRATION.md), and the answers in
+`results/cutoff_probe/`.
 
 ### Knowledge cutoffs of the two candidate models (looked up 2026-11-01)
 
@@ -167,13 +170,12 @@ from it before any scored run.
 | Qwen3.8-27B (Rocco) | **none published.** Alibaba publishes no cutoff for any Qwen model; Epoch AI lists it as "Unknown". The only figure is a Hugging Face user reporting the model *says* "early 2025", which is not evidence. | 2026-08-14 | [Epoch AI](https://epoch.ai/models/qwen-3-8-27b), [HF discussion #8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8/discussions/8) |
 | Gemini 3.8 Flash (OpenRouter) | **March 2026**, with a caveat: "users can expect updated information for some domains while in others they may experience the model's knowledge is limited to January 2025 (in line with the Gemini 3 Model Family)". OpenRouter's catalog lists no cutoff. | 2026-09-02 | [Google model card](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-3-8-Flash-Model-Card.pdf) (published September 2026) |
 
-What the rule above would give, with the evaluation end at 2026-10-31 (the
-frozen snapshot's end; the configs still say 2026-08-12):
+What the rule gives for each cutoff, with the evaluation end at 2026-10-31:
 
 | cutoff taken as | evaluation start | weekly bars | 4-week blocks | training must end by |
 |---|---|---|---|---|
-| gpt-4o's 2023-10 (current configs) | 2023-11-01 | 157 | 39 | 2023-07-19 |
-| January 2025 (Gemini's caveat; Qwen's self-report) | 2025-02-01 | 91 | 22 | 2024-10-19 |
+| gpt-4o's 2023-10 (the earlier configs) | 2023-11-01 | 157 | 39 | 2023-07-19 |
+| **January 2025 (the configs; Qwen's measured memory, Gemini's caveat)** | **2025-02-01** | **91** | **22** | **2024-10-19** |
 | March 2026 (Gemini's stated cutoff) | 2026-04-01 | 31 | 7 | 2025-12-17 |
 
 So on Gemini's own figure the rule leaves 31 weeks, too few to bootstrap. For
@@ -183,10 +185,8 @@ against. [`harness/cutoff_probe.py`](harness/cutoff_probe.py) asks
 the model directly: for each month 2022-03 to 2026-09, SPY's month-end close
 and its direction against the month before, from memory, scored against our
 price file. 2026-09 is after both releases, so it shows what guessing looks
-like. The probe reports the last month the model still remembers. Its
-threshold and rule are fixed in [`PREREGISTRATION.md`](PREREGISTRATION.md). The
-date rule is then applied to its result (or revised, with the reason recorded)
-before any scored run.
+like. The probe reports the last month the model still remembers, and its
+threshold and rule are fixed in [`PREREGISTRATION.md`](PREREGISTRATION.md).
 
 ## The model: Qwen on Rocco
 
@@ -286,8 +286,8 @@ All inputs are built from the experiment config's dates. Run from `agent/`:
 # Checks, then the runs.
 .venv/bin/python harness/check_templates.py
 .venv/bin/python harness/check_arms.py
-.venv/bin/python harness/run_arm.py --arm control     # train once, then 5 evaluation repeats
-.venv/bin/python harness/run_arm.py --arm data
+.venv/bin/python harness/run_arm.py --arm control --jobs 2   # train once, then 5 evaluation repeats
+.venv/bin/python harness/run_arm.py --arm data --jobs 2      # side by side: at most 4 requests at once
 ```
 
 [`harness/run_arm.py`](harness/run_arm.py) trains each arm **once**
@@ -324,8 +324,8 @@ T=SPY_control_smoke
 .venv/bin/python -W ignore main.py --config configs/exp/trading/control_SPY.py --if_train \
   --cfg-options tag=$T dataset.tag=$T memory.tag=$T plots.tag=$T \
   dataset.news_path=datasets/weekly/news_stub \
-  train_environment.start_date=2023-06-02 train_environment.end_date=2023-06-30 \
-  valid_environment.start_date=2023-11-03 valid_environment.end_date=2023-12-01
+  train_environment.start_date=2024-06-07 train_environment.end_date=2024-06-28 \
+  valid_environment.start_date=2025-02-07 valid_environment.end_date=2025-02-28
 ```
 
 Score every finished run against buy-and-hold:
@@ -405,14 +405,18 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
 
 ## Data coverage in the study window
 
-Measured over 2022-10-01 to 2026-08-12 (1,412 days, training plus evaluation).
-Every feature in the frozen bundle is at 95% or better:
+Measured on the frozen snapshot over training (2023-10-19 to 2024-10-19, 367 days)
+and evaluation (2025-02-01 to 2026-10-31, 638 days):
 
-| feature | coverage |
-|---|---|
-| `overall_confidence_index`, `fear_greed_ratio`, `asset_spectrum_zscore`, the three composites | 100.0% |
-| `gdelt_bq_avg_tone` | 98.8% |
-| `valence_mean`, `energy_mean`, `chart_turnover` | 95.8% |
+| feature | training | evaluation |
+|---|---|---|
+| `overall_confidence_index`, `fear_greed_ratio`, `asset_spectrum_zscore`, the three composites | 100.0% | 100.0% |
+| `gdelt_bq_avg_tone` | 100.0% | 97.3% |
+| `valence_mean`, `energy_mean`, `chart_turnover` | 100.0% | 90.3% |
+
+Music falls below the 95% that `build_guidance.py` flags because of one gap,
+2026-05-29 to 2026-07-30, before live collection took over. The agent is told
+"unavailable" on 11 of the 91 evaluation bars (`PREREGISTRATION.md`).
 
 Two decisions are baked into that table and should not be quietly undone:
 
@@ -491,7 +495,7 @@ decisions that must be written down and not revisited:
    place analyst judgement enters the treatment.
 4. **Asset and date range.** `SPY`, with dates derived from the model's
    knowledge cutoff by the rule in "Choosing the dates". Freeze the rule, not
-   just the dates it produced for gpt-4o.
+   just the dates it produced (`PREREGISTRATION.md`).
 5. **Whether the auxiliary strategy agents are active.** FinAgent's own
    ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
    without them isolates our guidance more cleanly.

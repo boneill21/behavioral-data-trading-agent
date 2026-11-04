@@ -18,14 +18,14 @@ Check Rocco before a FinAgent run, then size the runs from a pilot's receipts.
 2. A short FinAgent pilot (a few weeks of training and evaluation, one repeat):
        .venv/bin/python harness/run_arm.py --arm control --repeats 1 --workdir workdir/pilot \\
            --cfg-options dataset.news_path=datasets/weekly/news_stub \\
-           train_environment.start_date=2023-05-05 train_environment.end_date=2023-06-30 \\
-           valid_environment.start_date=2023-11-03 valid_environment.end_date=2023-12-29
+           train_environment.start_date=2024-05-03 train_environment.end_date=2024-06-28 \\
+           valid_environment.start_date=2025-02-07 valid_environment.end_date=2025-04-04
 
 3. Summarise its receipts and project the full runs:
        .venv/bin/python harness/pilot_rocco.py --summarize workdir/pilot
    Per stage: calls, re-asks, median and maximum time and tokens, and how close
    the longest answer came to max_tokens. Then the time per weekly step and
-   for one arm (52 training + repeats x 145 evaluation steps).
+   for one arm (53 training + repeats x 91 evaluation steps), one at a time.
 
 4. Measure how much running requests side by side gains, at a given effort:
        .venv/bin/python harness/pilot_rocco.py --speed-test 1,2,4 --effort medium
@@ -59,7 +59,7 @@ load_dotenv(AGENT.parent / ".env")  # the repository-root .env, the one main.py 
 
 from harness.rocco_provider import request_seed  # noqa: E402
 
-TRAIN_STEPS, EVAL_STEPS = 52, 145  # weekly bars in the configs' windows
+TRAIN_STEPS, EVAL_STEPS = 53, 91  # weekly bars in the configs' windows
 ANSWER = '<output><string name="answer">ANSWER</string></output>'
 
 

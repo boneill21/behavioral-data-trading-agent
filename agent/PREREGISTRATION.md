@@ -39,3 +39,54 @@ earliest plausible end of its memory, not proof it knows nothing later.
 rule starts evaluation on the first day of the following month. Whether to keep
 that rule if it leaves too few weeks is still open, and must be recorded here
 before any scored run.
+
+## 2026-11-03: probe result, study dates, effort and concurrency
+
+Decided by Ben O'Neill, after seeing the probe's answers and before any FinAgent
+run on this model. No trading returns from it had been seen.
+
+**Model.** Stock Qwen3.8-27B, 4-bit (`unsloth/Qwen3.8-27B-GGUF`, file
+`Qwen3.8-27B-UD-Q4_K_M.gguf`), llama.cpp build b11962, on Rocco. The server's
+administrator switched to it from the uncensored checkpoint before the probe. The
+vision file needed for chart images is not loaded yet; which file is used is to
+be recorded here when it is.
+
+**Registered result.** Under the rule fixed earlier today, memory ends at
+**2023-04** (6 of 55 months remembered). That result stands as recorded. The
+answers are in `results/cutoff_probe/2026-11-03_qwen38_27b_q4km/`.
+
+**Why the dates do not follow it.** The rule under-detected memory, as its stated
+limit allowed: it gives the earliest plausible end, and it left the dates open.
+- From 2023-05 to 2025-01 the model gave a price for 13 of 21 months, with a median
+  error of 4.1% and a maximum of 6.3%, and correlation 0.96 with the true closes.
+  SPY rose from 416 to 602 over that span, so a model that stopped at 2023-04 would
+  be off by a median 17% and up to 31%.
+- The last price it gave is 2025-01 (0.3% off). From 2025-04 on it answered UNKNOWN
+  to everything, through 2026-09, which it cannot know.
+- With the 2% test alone, or at 5% or 7%, the boundary is 2025-01. This sensitivity
+  check was made after seeing the answers. It informs this decision and does not
+  replace the registered result.
+
+Memory of SPY's price level is therefore treated as running through January 2025.
+Later knowledge cannot be ruled out, since the probe tests price memory only.
+
+**Dates.**
+- Evaluation: 2025-02-01 to 2026-10-31 (91 weekly bars, 22 four-week blocks).
+- Training: 2023-10-19 to 2024-10-19 (53 weekly bars), ending 105 days before
+  evaluation, the minimum for its 14 weeks of hindsight.
+
+The cost is a noisier estimate of B - A than the 39 blocks the earlier dates gave.
+
+**Effort and concurrency.** Thinking effort `xhigh`. Up to four requests at once
+across everything running, so two arms side by side at `--jobs 2` each. In a test
+on made-up arithmetic tasks, four long `xhigh` requests each ran at about 25
+tokens/s, against 39 for one alone. This choice rests on run time, not on returns.
+
+**Known gaps in the behavioural data, from the frozen snapshot.** Training has
+every feature on every day. In evaluation, music is present on 90.3% of days and
+GDELT tone on 97.3%. The agent is told "unavailable" on 11 of the 91 weekly bars:
+music for nine (2026-05-29 to 2026-07-24), GDELT for two (2025-06-20 and
+2025-06-27).
+
+**Still open before any scored run.** The news source, the number of arms and the
+thesis text, the vision file, and the rest of the freeze list in the README.
