@@ -21,6 +21,16 @@ memory, market inputs, costs, seeds — is identical. The two configs differ by 
 line, and [`harness/check_arms.py`](harness/check_arms.py) fails the run if that
 stops being true.
 
+A third arm, **thesis**, gets the same bundle with a short account of Atwater's
+Confidence Map added, from `res/thesis/atwater_confidence_map.txt`. Its config
+also differs by that one line, and `run_arm.py` refuses it until the text is
+approved (`FROZEN_THESIS_SHA256`).
+
+In all three arms the agent sizes its position. It names a target exposure of 0,
+25, 50, 75 or 100% instead of BUY, HOLD or SELL (`harness/target_exposure.py`), a
+deliberate departure from FinAgent's all-in, all-out agent. Buy-and-hold is the
+reference.
+
 ## Layout
 
 ```
@@ -38,6 +48,7 @@ agent/
 │   ├── fetch_prices.py    SPY daily prices for the agent
 │   ├── build_weekly.py    daily prices, news, guidance -> weekly bars (datasets/weekly/)
 │   ├── memory_fix.py      unique memory keys, installed by main.py
+│   ├── target_exposure.py position sizing: target exposure replaces BUY/HOLD/SELL, installed by main.py
 │   ├── build_strategy_records.py  strategy performance records (training window)
 │   ├── fetch_news.py      the frozen news both arms read (Alpaca), by the pre-registered rule
 │   ├── stub_news.py       placeholder news, smoke tests only
@@ -290,7 +301,8 @@ All inputs are built from the experiment config's dates. Run from `agent/`:
 .venv/bin/python harness/check_templates.py
 .venv/bin/python harness/check_arms.py
 .venv/bin/python harness/run_arm.py --arm control --jobs 2   # train once, then 5 evaluation repeats
-.venv/bin/python harness/run_arm.py --arm data --jobs 2      # side by side: at most 4 requests at once
+.venv/bin/python harness/run_arm.py --arm data               # side by side: at most 4 requests at once
+.venv/bin/python harness/run_arm.py --arm thesis             # refused until the thesis text is approved
 ```
 
 [`harness/run_arm.py`](harness/run_arm.py) trains each arm **once**
@@ -501,8 +513,9 @@ decisions that must be written down and not revisited:
    is scaled against a window that runs past its own date, and no point-in-time
    archive exists to avoid that. Spotify has no snapshot for 2026-09-24 or
    2026-10-05 (neither is a weekly bar date).
-3. **The verbalisation.** How numeric features become prose. This is the one
-   place analyst judgement enters the treatment.
+3. **The verbalisation.** How numeric features become prose, and the thesis text
+   (`res/thesis/atwater_confidence_map.txt`). These are the places analyst
+   judgement enters the treatments.
 4. **Asset and date range.** `SPY`, with dates derived from the model's
    knowledge cutoff by the rule in "Choosing the dates". Freeze the rule, not
    just the dates it produced (`PREREGISTRATION.md`).
@@ -510,8 +523,11 @@ decisions that must be written down and not revisited:
    names (`FROZEN_NEWS_SHA256`; Stage 0 and the build both refuse any other). A
    later download can differ because articles get edited, so keep
    `datasets/news/raw_alpaca_SPY.jsonl`.
-6. **Whether the auxiliary strategy agents are active.** FinAgent's own
+6. **Position sizing.** Target exposure of 0, 25, 50, 75 or 100%
+   (`harness/target_exposure.py`, and the decision prompts). The evaluator reports
+   average exposure and turnover beside the four protocol metrics.
+7. **Whether the auxiliary strategy agents are active.** FinAgent's own
    ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
    without them isolates our guidance more cleanly.
-7. **Repetitions.** The abstract promises repeated runs to characterise
+8. **Repetitions.** The abstract promises repeated runs to characterise
    variability; LLM sampling is the dominant noise source.

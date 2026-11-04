@@ -19,6 +19,8 @@ from harness.snapshot_fix import install as install_snapshot_fix
 install_snapshot_fix()
 from harness.memory_fix import install as install_memory_fix
 install_memory_fix()
+from harness.target_exposure import current_exposure, install as install_target_exposure
+install_target_exposure()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
 import harness.rocco_provider  # noqa: F401  registers RoccoProvider (the scored runs)
 import harness.offline_provider  # noqa: F401  registers OfflineTestProvider (tests only)
@@ -189,15 +191,16 @@ def run(cfg, env, plots, memory, provider, diverse_query, strategy_agents,  exp_
             "total_profit": [],
             "total_return": [],
             "action": [],
+            "target_exposure": [],
             "reasoning": [],
         }
 
     state, info = env.reset()
 
     if cfg.checkpoint_start_date is not None:
-        for action, date in zip(trading_records["action"], trading_records["date"]):
+        for target, date in zip(trading_records["target_exposure"], trading_records["date"]):
             if date <= cfg.checkpoint_start_date:
-                action = env.action_map[action]
+                action = env.action_map[target]
                 state, reward, done, truncated, info = env.step(action)
             else:
                 break
@@ -355,7 +358,8 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
 
     # high level reflection
     previous_date = trading_records["date"]
-    previous_action = trading_records["action"]
+    previous_action = [f"{action} (target exposure {target}%)" for action, target
+                       in zip(trading_records["action"], trading_records["target_exposure"])]
     previous_reasoning = trading_records["reasoning"]
     params.update({
         "previous_date": previous_date,
@@ -394,7 +398,9 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
     # trader preference
     trader_preference = ASSET.get_trader(cfg.trader_preference)
     params.update({
-        "trader_preference": trader_preference
+        "trader_preference": trader_preference,
+        "asset_target_exposure": "{}%".format(info["target_exposure"]),
+        "asset_current_exposure": "{:.1f}%".format(current_exposure(info)),
     })
 
     # decision
@@ -425,7 +431,8 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
     trading_records["trading_path"].append(trading_path)
     trading_records["total_profit"].append(info["total_profit"])
     trading_records["total_return"].append(info["total_return"])
-    trading_records["action"].append(decision_res["response_dict"]["action"])
+    trading_records["action"].append(decision_res["response_dict"]["action"])  # main.py's run() relabels it from the trade
+    trading_records["target_exposure"].append(decision_res["response_dict"]["action"])
     trading_records["reasoning"].append(decision_res["response_dict"]["reasoning"])
 
     action = decision_res["response_dict"]["action"]

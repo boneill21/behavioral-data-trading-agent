@@ -26,12 +26,14 @@ attempt is kept as run.attempt<N>.log.
 
 --jobs N evaluates up to N repeats at a time. The Rocco server takes four
 requests at once (--parallel 4), and a run makes one request at a time, so keep
-the total across everything running at or below four: two arms side by side at
---jobs 2 each. Each repeat has its own folder, process and Chrome.
+the total across everything running at or below four. Three arms side by side at
+--jobs 1 each leave one request free; give one arm --jobs 2 to use it. Each repeat
+has its own folder, process and Chrome.
 
 Usage (from agent/):
     .venv/bin/python harness/run_arm.py --arm control --jobs 2
-    .venv/bin/python harness/run_arm.py --arm data --jobs 2
+    .venv/bin/python harness/run_arm.py --arm data
+    .venv/bin/python harness/run_arm.py --arm thesis
 Extra config overrides for every stage (e.g. a smoke test's dates):
     ... --cfg-options dataset.news_path=datasets/news_stub train_environment.end_date=...
 Keep a pilot or test away from the real runs with --workdir workdir/pilot, and
@@ -51,7 +53,7 @@ from pathlib import Path
 
 from mmengine.config import Config
 
-from build_guidance import config_literals
+from build_guidance import FROZEN_THESIS_SHA256, config_literals, thesis_sha256
 from checkpoints import MEMORY_KINDS, latest_checkpoint
 
 AGENT = Path(__file__).resolve().parents[1]
@@ -60,7 +62,7 @@ PYTHON = sys.executable
 ARM_CONFIGS = {
     "control": "configs/exp/trading/control_SPY.py",
     "data": "configs/exp/trading/SPY.py",
-    # "thesis": not built yet (data + Atwater thesis text).
+    "thesis": "configs/exp/trading/thesis_SPY.py",
 }
 
 
@@ -144,6 +146,10 @@ def main():
                     help="run folder relative to agent/ (default: the config's workdir)")
     args = ap.parse_args()
 
+    if args.arm == "thesis" and "provider.type=OfflineTestProvider" not in args.cfg_options:
+        if FROZEN_THESIS_SHA256 is None or thesis_sha256() != FROZEN_THESIS_SHA256:
+            raise SystemExit("The thesis text is not the approved one (FROZEN_THESIS_SHA256 in "
+                             "harness/build_guidance.py), so this arm cannot run yet.")
     config = ARM_CONFIGS[args.arm]
     cfg = config_literals(AGENT / config)
     asset = cfg["selected_asset"]

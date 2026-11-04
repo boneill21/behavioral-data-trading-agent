@@ -90,23 +90,32 @@ def compare(treatment: Path, control: Path) -> list[str]:
 
 
 def main() -> int:
-    treatment = CONFIG_DIR / (sys.argv[1] if len(sys.argv) > 1 else "SPY.py")
-    control = CONFIG_DIR / (sys.argv[2] if len(sys.argv) > 2 else "control_SPY.py")
+    """With no arguments, each guided arm against control. Or: check_arms.py TREATMENT CONTROL."""
+    pairs = ([(sys.argv[1], sys.argv[2])] if len(sys.argv) > 2
+             else [("SPY.py", "control_SPY.py"), ("thesis_SPY.py", "control_SPY.py")])
+    for treatment, control in pairs:
+        treatment, control = CONFIG_DIR / treatment, CONFIG_DIR / control
+        for path in (treatment, control):
+            if not path.exists():
+                print(f"FAIL: {path} not found")
+                return 2
 
-    for path in (treatment, control):
-        if not path.exists():
-            print(f"FAIL: {path} not found")
-            return 2
+        problems = compare(treatment, control)
+        if problems:
+            print(f"FAIL: {treatment.name} and {control.name} are not comparable:")
+            for problem in problems:
+                print(f"  - {problem}")
+            return 1
 
-    problems = compare(treatment, control)
-    if problems:
-        print(f"FAIL: {treatment.name} and {control.name} are not comparable:")
-        for problem in problems:
-            print(f"  - {problem}")
-        return 1
+        print(f"OK: {treatment.name} and {control.name} differ only in "
+              f"guidance_path (and tag). Arms are comparable.")
 
-    print(f"OK: {treatment.name} and {control.name} differ only in "
-          f"guidance_path (and tag). Arms are comparable.")
+    if len(sys.argv) <= 2:
+        paths = [dataset_keys(top_level_assignments(CONFIG_DIR / name)["dataset"])["guidance_path"]
+                 for name in ("SPY.py", "thesis_SPY.py")]
+        if paths[0] == paths[1]:
+            print(f"FAIL: SPY.py and thesis_SPY.py read the same guidance, {paths[0]}")
+            return 1
     return 0
 
 

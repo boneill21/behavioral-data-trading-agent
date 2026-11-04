@@ -3,6 +3,7 @@ Turn the agent's daily inputs into one row per trading week.
 
     datasets/price/{ASSET}.parquet       -> datasets/weekly/price/{ASSET}.parquet
     datasets/guidance/{ASSET}.parquet    -> datasets/weekly/guidance/{ASSET}.parquet
+    datasets/guidance_thesis/{ASSET}.parquet -> datasets/weekly/guidance_thesis/{ASSET}.parquet
     datasets/news/{ASSET}.parquet        -> datasets/weekly/news/{ASSET}.parquet
     datasets/news_stub/{ASSET}.parquet   -> datasets/weekly/news_stub/{ASSET}.parquet
 (each input is optional except prices; missing ones are skipped)
@@ -40,7 +41,7 @@ from build_guidance import config_literals
 AGENT = Path(__file__).resolve().parents[1]
 DATASETS = AGENT / "datasets"
 WEEKLY = DATASETS / "weekly"
-EVENT_SOURCES = ("guidance", "news", "news_stub")
+EVENT_SOURCES = ("guidance", "guidance_thesis", "news", "news_stub")
 log = logging.getLogger("build_weekly")
 
 
@@ -99,7 +100,7 @@ def build(asset: str, look_back: int, train_start: str) -> None:
         events = pd.read_parquet(path)
         original = pd.to_datetime(events["timestamp"]).dt.normalize()
         weekly = to_bar_dates(events, bars["timestamp"])
-        if source == "guidance":
+        if source.startswith("guidance"):
             weekly = latest_per_bar(weekly, original)
         (WEEKLY / source).mkdir(parents=True, exist_ok=True)
         weekly.to_parquet(WEEKLY / source / f"{asset}.parquet", index=False)

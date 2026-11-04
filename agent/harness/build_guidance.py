@@ -36,6 +36,12 @@ SCHEMA (fixed by finagent/data/dataset.py:131 — do not change):
       Content: {text}
       Sentiment: {sentiment}
 
+THE THIRD ARM IS THE SAME FILE WITH THE THESIS ADDED.
+  build() also writes `agent/datasets/guidance_thesis/{ASSET}.parquet`, whose rows
+  have the same values and labels, with the text of THESIS_TEXT after the preamble.
+  run_arm.py refuses that arm until the text is approved and FROZEN_THESIS_SHA256
+  names it.
+
 FEATURE BUNDLE — FREEZE THIS BEFORE LOOKING AT ANY RETURNS.
   BUNDLE below is the fixed set of behavioural features the abstract commits to
   ("a fixed bundle of the available behavioural features"). Verbalisation is the
@@ -74,12 +80,21 @@ log = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FEATURE_MATRIX = REPO_ROOT / "Data Pipelining" / "data" / "feature_matrix.csv"
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "datasets" / "guidance"
+THESIS_OUTPUT_DIR = Path(__file__).resolve().parents[1] / "datasets" / "guidance_thesis"
+THESIS_TEXT = Path(__file__).resolve().parents[1] / "res" / "thesis" / "atwater_confidence_map.txt"
 
 # The study's frozen snapshot of the feature matrix (see the docstring). To
 # change it deliberately, commit the new matrix, then update both lines and
 # say why in the commit.
 FROZEN_MATRIX_COMMIT = "405b8ed"  # 2026-11-01, daily collection through 2026-11-01
 FROZEN_MATRIX_SHA256 = "5b4bd0c54ca3931d18f637fad3f9fdf7a0493c7a4c4a020f4d3b9e451ffce799"
+
+# The approved thesis text for the third arm (PREREGISTRATION.md, 2026-11-04).
+FROZEN_THESIS_SHA256 = "df0558e39c166e5b73e3138d8184e70943d8eef1dbeefca7109028b020df5efe"
+
+
+def thesis_sha256() -> str:
+    return hashlib.sha256(THESIS_TEXT.read_bytes()).hexdigest()
 
 
 def matrix_sha256(path: Path = FEATURE_MATRIX) -> str:
@@ -163,9 +178,9 @@ def _sentiment_for(series: pd.Series, calibration: pd.Series) -> pd.Series:
     ).astype(str)
 
 
-def _verbalise(row: pd.Series) -> str:
+def _verbalise(row: pd.Series, thesis: str | None = None) -> str:
     """Render one day's bundle as the prose block the prompt will receive."""
-    lines = [PREAMBLE, ""]
+    lines = [PREAMBLE, ""] + ([thesis, ""] if thesis else [])
     for column, label, fmt in BUNDLE:
         value = row[column]
         rendered = "unavailable" if pd.isna(value) else fmt.format(value)
@@ -247,6 +262,12 @@ def build(asset: str, start: str, end: str, calib_end: str,
     path = OUTPUT_DIR / f"{asset}.parquet"
     survivors.to_parquet(path, index=False)
     log.info("Wrote %s (%d guidance days)", path, len(survivors))
+
+    thesis = THESIS_TEXT.read_text().strip()
+    with_thesis = survivors.assign(text=frame.loc[survivors.index].apply(_verbalise, axis=1, thesis=thesis))
+    THESIS_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    with_thesis.to_parquet(THESIS_OUTPUT_DIR / f"{asset}.parquet", index=False)
+    log.info("Wrote %s (thesis text sha256 %s...)", THESIS_OUTPUT_DIR / f"{asset}.parquet", thesis_sha256()[:12])
     return survivors
 
 

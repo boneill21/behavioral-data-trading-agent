@@ -10,7 +10,7 @@ stand-in model (harness/offline_provider.py, no network, no cost):
   resumed    the same arm, crashed partway through training, then partway
              through evaluation, and resumed both times by re-running run_arm
 
-The offline model's BUY/HOLD/SELL is a hash of the whole prompt, so any
+The offline model's target exposure is a hash of the whole prompt, so any
 difference in the state the agent carries across a resume (memory retrieved,
 earlier records, portfolio) changes later decisions. The two runs must end
 with identical records and identical memory. It renders real charts, so it

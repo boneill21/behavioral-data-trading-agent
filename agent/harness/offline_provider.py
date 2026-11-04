@@ -5,7 +5,7 @@ Selected only by `provider.type=OfflineTestProvider`; registered on import
 (main.py imports this module). It makes no network calls:
 
 - create_completion() answers each FinAgent step by echoing the XML skeleton
-  that step's own prompt asks for. The decision's BUY/HOLD/SELL is a hash of
+  that step's own prompt asks for. The decision's target exposure is a hash of
   the whole text prompt, so any difference in what the agent was shown
   (memories retrieved, past records, portfolio) changes later actions. That
   is what makes it useful for checking that a resumed run continues exactly
@@ -24,7 +24,7 @@ import numpy as np
 
 from finagent.registry import PROVIDER
 
-ACTIONS = ("BUY", "HOLD", "SELL")
+ACTIONS = ("0", "25", "50", "75", "100")
 
 
 @PROVIDER.register_module(force=True)
@@ -62,6 +62,6 @@ class OfflineTestProvider:
             self.decisions += 1
             if self.fail_on_decision is not None and self.decisions == self.fail_on_decision:
                 raise RuntimeError(f"OfflineTestProvider: simulated crash at decision {self.decisions}")
-            pick = ACTIONS[int(hashlib.sha256(text.encode()).hexdigest(), 16) % 3]
+            pick = ACTIONS[int(hashlib.sha256(text.encode()).hexdigest(), 16) % len(ACTIONS)]
             answer = re.sub(r'(<string name="action">)[^<]*(</string>)', rf"\g<1>{pick}\g<2>", answer)
         return answer, {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}

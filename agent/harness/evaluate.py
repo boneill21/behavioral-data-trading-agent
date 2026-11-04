@@ -108,6 +108,8 @@ class Run:
     price: pd.Series      # the adj_close the environment traded at, by date
     cost: float | None    # transaction_cost_pct from the run's dumped config
     periods_per_year: int = TRADING_DAYS  # 52 for weekly steps
+    exposure: float = float("nan")  # average percent of the portfolio in the asset
+    turnover: float = float("nan")  # value traded per year, as a multiple of portfolio value
 
 
 def load_run(path: Path) -> tuple[float, pd.Series, pd.Series]:
@@ -127,6 +129,24 @@ def load_run(path: Path) -> tuple[float, pd.Series, pd.Series]:
     marked = pd.Series([*map(float, values[1:]), final], index=index)
     traded_at = pd.Series(list(map(float, prices[:n])), index=index)
     return v0, marked, traded_at
+
+
+def position_stats(path: Path, periods_per_year: int) -> dict[str, float]:
+    """Average exposure and yearly turnover, which describe sizing and do not rank runs.
+
+    Each record is the state before that step's decision, so the first is always
+    flat and is left out of the average. A trade shows as the change in position
+    between two records, at the first one's price. The last decision's trade has
+    no record after it and is not counted. Turnover is the value traded, buys and
+    sells together, as a multiple of the average portfolio value.
+    """
+    rec = json.loads(path.read_text())
+    position, cash = np.array(rec["position"], float), np.array(rec["cash"], float)
+    price = np.array(rec["price"][:len(position)], float)
+    value = cash + position * price
+    traded = np.abs(np.diff(position)) * price[:-1]
+    return {"exposure": 100.0 * float((position * price / value)[1:].mean()),
+            "turnover": float(traded.sum() / value.mean() * periods_per_year / len(traded))}
 
 
 def log_returns(v0: float, value: pd.Series) -> pd.Series:
@@ -155,7 +175,7 @@ def buy_and_hold(v0: float, price: pd.Series, cost: float) -> pd.Series:
 
     Mirrors EnvironmentTrading.eval_buy_position/buy exactly, so the baseline
     pays the same cost and holds the same whole-share position an agent would
-    if it answered BUY on the first day and HOLD thereafter.
+    if it answered a target of 100 on the first day and repeated it thereafter.
     """
     p0 = float(price.iloc[0])
     shares = int(np.floor(v0 / p0 / (1.0 + cost)))
@@ -212,9 +232,10 @@ def discover(workdir: Path) -> list[Run]:
         cfg = d / "config.py"
         text = cfg.read_text() if cfg.exists() else ""
         found, periods = COST_LINE.search(text), PERIODS_LINE.search(text)
+        per_year = int(periods.group(1)) if periods else TRADING_DAYS
         runs.append(Run(m["asset"], m["arm"].lower(), int(m["run"]), v0, value, price,
-                        float(found.group(1)) if found else None,
-                        int(periods.group(1)) if periods else TRADING_DAYS))
+                        float(found.group(1)) if found else None, per_year,
+                        **position_stats(records, per_year)))
     return runs
 
 
@@ -256,7 +277,8 @@ def evaluate(workdir: Path, contrasts, rf: float, n_boot: int, block: int,
 
     per_year = ref.periods_per_year
     step = {52: "weekly", 252: "daily"}.get(per_year, f"1/{per_year}-year")
-    rows = [{"arm": r.arm, "run": r.run, **metrics(r.v0, r.value, rf, per_year)} for r in runs]
+    rows = [{"arm": r.arm, "run": r.run, **metrics(r.v0, r.value, rf, per_year),
+             "exposure": r.exposure, "turnover": r.turnover} for r in runs]
     per_run = pd.DataFrame(rows).sort_values(["arm", "run"]).reset_index(drop=True)
     bh = metrics(ref.v0, buy_and_hold(ref.v0, ref.price, cost), rf, per_year)
 
@@ -286,6 +308,14 @@ def evaluate(workdir: Path, contrasts, rf: float, n_boot: int, block: int,
     for arm, t in per_run.groupby("arm", sort=True):
         cells = [f"{_fmt(t[m].min(), 2)} / {_fmt(t[m].median(), 2)} / {_fmt(t[m].max(), 2)}"
                  for m in METRICS]
+        lines.append(f"| {arm} | " + " | ".join(cells) + " |")
+
+    lines += ["", "## Position sizing, across runs (min / median / max)", "",
+              "Buy-and-hold is about 100% exposed and trades once.", "",
+              "| arm | average exposure % | turnover per year (x portfolio) |", "|---|---|---|"]
+    for arm, t in per_run.groupby("arm", sort=True):
+        cells = [f"{_fmt(t[m].min(), 2)} / {_fmt(t[m].median(), 2)} / {_fmt(t[m].max(), 2)}"
+                 for m in ("exposure", "turnover")]
         lines.append(f"| {arm} | " + " | ".join(cells) + " |")
 
     arms = set(per_run["arm"])

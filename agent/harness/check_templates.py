@@ -96,7 +96,8 @@ _HLR = _LLR | {"low_level_reflection_reasoning", "low_level_reflection_query",
 _DECISION = _HLR | {"high_level_reasoning", "high_level_improvement", "high_level_summary",
                     "high_level_query", "latest_high_level_reflection",
                     "past_high_level_reflection", "trader_preference", "asset_price",
-                    "asset_cash", "asset_position", "asset_profit", "asset_return"}
+                    "asset_cash", "asset_position", "asset_profit", "asset_return",
+                    "asset_target_exposure", "asset_current_exposure"}
 AVAILABLE = {"latest_market_intelligence_summary": _LATEST,
              "past_market_intelligence_summary": _PAST,
              "low_level_reflection": _LLR,
@@ -335,6 +336,9 @@ def check_main_and_assets(report: Report):
     if "install_memory_fix()" not in main:
         report.fail("main.py", "harness/memory_fix is not installed. FinAgent keys memories by the "
                     "second, so several news items in one step overwrite each other")
+    if "install_target_exposure()" not in main:
+        report.fail("main.py", "harness/target_exposure is not installed. The decision prompt asks "
+                    "for a target exposure, and FinAgent's own action map has none of them")
     if "        memory.save_local()\n" not in main:
         report.fail("main.py", "training must save its final memory to the run's own memory/ "
                     "folder; with memory.save_local(memory_path=cfg.memory_path) a resumed run "
@@ -356,6 +360,12 @@ def check_main_and_assets(report: Report):
     elif FROZEN_NEWS_SHA256 is None or news_sha256(pd.read_parquet(news)) != FROZEN_NEWS_SHA256:
         report.fail("data", f"{news.relative_to(AGENT)} is not the frozen news; the arms would "
                     "read a different selection (harness/fetch_news.py)")
+    from build_guidance import FROZEN_THESIS_SHA256, THESIS_TEXT, thesis_sha256
+    if FROZEN_THESIS_SHA256 is None:
+        report.warn("thesis", f"{THESIS_TEXT.relative_to(AGENT)} is not approved yet, so "
+                    "run_arm.py refuses --arm thesis (harness/build_guidance.py)")
+    elif thesis_sha256() != FROZEN_THESIS_SHA256:
+        report.fail("thesis", f"{THESIS_TEXT.relative_to(AGENT)} is not the frozen thesis text")
     if "prune_checkpoints(memory_path)" not in main:
         report.fail("main.py", "daily memory snapshots are not pruned (harness/checkpoints.py); "
                     "each holds the whole memory, so a long run grows to gigabytes")

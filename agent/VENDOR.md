@@ -121,6 +121,13 @@ trip it every step (an offline weekly run kept 12 of 57). `harness/memory_fix.py
 installed by `main.py`, appends a sequence number to the key. Stage 0 fails
 without it, and `harness/test_resume.py` checks it.
 
+**Position sizing.** Upstream's agent is all-in or all-out. `harness/target_exposure.py`,
+installed by `main.py`, makes the decision a target exposure of 0, 25, 50, 75 or
+100% and replaces the environment's trade sizing to reach it. `main.py` records the
+target and replays it on resume, and the decision and reflection prompt modules ask
+for it. Stage 0 fails without it. This is a change of method, in all arms, recorded
+in `PREREGISTRATION.md`.
+
 **Weekly steps.** No vendored code changes. FinAgent counts everything in
 price rows (the environment's step, `look_back_days`, the reflection
 horizons), so `harness/build_weekly.py` supplies weekly bars and the configs

@@ -127,3 +127,57 @@ its data may not be redistributed.
 - Most articles are cut at 2,000 characters (3,099 of 3,173).
 - Benzinga alone is one editorial source, and the SPY tag is theirs.
 - FinAgent's paper used a different news source (FMP).
+
+## 2026-11-04: three arms, and position sizing
+
+Decided by Ben O'Neill, before any scored run. No model has run the full pipeline
+with these prompts yet.
+
+**Arms.** Three, plus buy-and-hold as the reference:
+- control: no behavioural data
+- data: the behavioural bundle
+- thesis: the same bundle with a short account of Atwater's *The Confidence Map*
+
+`data − control` stays the primary contrast. The thesis contrasts are secondary. The
+arms differ only by `guidance_path` (`harness/check_arms.py`). The thesis text is not
+frozen yet. It gets its own dated entry once Ben has approved it, and `run_arm.py`
+refuses that arm until then.
+
+**Position sizing, in all arms.** The agent names a target exposure of 0, 25, 50, 75
+or 100% of portfolio value, in place of BUY, HOLD or SELL (`harness/target_exposure.py`):
+- A different target trades whole shares at the bar's price to reach it, at the usual
+  1 bp. Repeating the current target never trades, so drift is left alone.
+- Every run starts flat. No shorting and no borrowing.
+- Target 100 from flat buys what upstream's BUY did, and target 0 sells what its SELL
+  did.
+
+The decision prompt now asks for this target and states the current target and
+exposure. Reflections see each past decision with its target. Those prompt edits
+replace the BUY/HOLD/SELL wording of FinAgent's Appendix F templates.
+
+**This departs from FinAgent and InvestorBench,** whose agents are all-in or all-out, so
+results here do not test that agent as published. All arms and the evaluator's four
+metrics are treated the same, and buy-and-hold is unchanged. The evaluator also
+reports average exposure and yearly turnover, which do not affect which run is
+reported.
+
+**Run time.** Three arms need about 1.5 times the model calls of two. The server still
+takes four requests at once across everything running.
+
+## 2026-11-04: the thesis text for the third arm
+
+Ben O'Neill approved the text in `res/thesis/atwater_confidence_map.txt`, 147 words,
+sha256 `df0558e39c16...` (`FROZEN_THESIS_SHA256`). No model has read it, and no returns
+were looked at. `run_arm.py` refuses any other text.
+
+It goes in the decision prompt only, after the preamble and before the indicator
+values, and adds about 180 tokens to each. Without it, arm C's guidance is identical
+to arm B's.
+
+**How it was written.** It was drafted from interviews with and reviews of Atwater,
+plus the drafter's memory of *The Confidence Map*, not from the book's text, then
+shortened from 246 words to limit prompt length. The thesis should cite the book and
+state that this text is a paraphrase written for the study.
+
+**Left out on purpose.** Any mapping from individual indicators to parts of the map,
+so the agent decides that itself, and any trading rule or threshold.

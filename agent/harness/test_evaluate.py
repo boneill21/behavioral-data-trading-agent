@@ -33,7 +33,7 @@ def simulate(prices, dates, actions, v0=V0, cost=COST):
     after each day's trade at that day's price).
     """
     cash, position, value, price, total_profit = v0, 0, v0, prices[0], 0.0
-    rec = {k: [] for k in ("value", "date", "price", "total_profit", "action")}
+    rec = {k: [] for k in ("value", "date", "price", "total_profit", "action", "position", "cash")}
     true_marked = []
     for t, action in enumerate(actions):
         # main.py::run_step appends the CURRENT info before deciding.
@@ -42,6 +42,8 @@ def simulate(prices, dates, actions, v0=V0, cost=COST):
         rec["price"].append(price)
         rec["total_profit"].append(total_profit)
         rec["action"].append(action)
+        rec["position"].append(position)
+        rec["cash"].append(cash)
         # EnvironmentTrading.step(): trade at self.price, revalue at that price...
         if action == "BUY":
             n = int(np.floor(cash / price / (1 + cost)))
@@ -168,10 +170,22 @@ def test_end_to_end_report():
         report = ev.evaluate(root, ev.DEFAULT_CONTRASTS, 0.0, 500, 4, 0, COST)
         assert "| data − control | PRIMARY |" in report
         assert "| thesis − data | secondary |" in report
+        assert "## Position sizing" in report
         assert "read from the runs' dumped config.py" in report
         assert (Path(tmp) / "evaluation" / "report.md").exists()
         per_run = pd.read_csv(Path(tmp) / "evaluation" / "per_run_metrics.csv")
         assert len(per_run) == 15
+
+
+def test_position_stats():
+    prices, dates = market(n=52)
+    rec, _ = simulate(prices, dates, ["BUY"] + ["HOLD"] * 51, v0=1e6)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "records.json"
+        path.write_text(json.dumps(rec))
+        stats = ev.position_stats(path, 52)
+    assert stats["exposure"] > 99
+    assert 0.7 < stats["turnover"] < 1.2, stats  # one purchase of the whole portfolio in one year
 
 
 def test_identical_repeats_are_flagged():
