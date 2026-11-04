@@ -321,6 +321,25 @@ def test_an_unreachable_props_is_waited_out_like_any_outage():
         stub.close()
 
 
+def test_the_speed_test_sends_requests_together_and_adds_up_their_tokens():
+    sys.path.insert(0, str(AGENT / "harness"))
+    from pilot_rocco import speed_test
+    stub = Stub(reply(), reply(), reply(finish="length"))
+    try:
+        with tempfile.TemporaryDirectory() as run:
+            provider = stub.provider(reasoning_effort="medium")
+            provider.start_receipts(run)
+            rows = speed_test(provider, [1, 2])
+            assert [r["at_once"] for r in rows] == [1, 2] and rows[1]["tokens"] == 100
+            assert sum(r["cut_off"] for r in rows) == 1
+            assert len({b["seed"] for b in stub.bodies}) == 3  # each task its own seed
+            assert stub.bodies[0]["chat_template_kwargs"]["reasoning_effort"] == "medium"
+            logged = [r for r in receipts(Path(run) / "calls.jsonl") if r["event"] == "speed"]
+            assert len(logged) == 2
+    finally:
+        stub.close()
+
+
 def test_a_stage_pinned_to_another_model_is_refused():
     stub = Stub()
     try:

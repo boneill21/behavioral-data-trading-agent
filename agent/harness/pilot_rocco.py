@@ -4,7 +4,7 @@ Check Rocco before a FinAgent run, then size the runs from a pilot's receipts.
 1. Probe the server (two model calls, through harness/rocco_provider.py with the
    arm config's provider settings):
        .venv/bin/python harness/pilot_rocco.py
-   - what /v1/models and /version report (served model, context length)
+   - what /v1/models and /props report (served model, context length)
    - a text request: thinking returned separately, time, tokens
    - an image request: a JPEG showing a random 4-digit number, sent the way
      FinAgent sends its charts. The model must read the number back. A 400 or
@@ -26,12 +26,22 @@ Check Rocco before a FinAgent run, then size the runs from a pilot's receipts.
    Per stage: calls, re-asks, median and maximum time and tokens, and how close
    the longest answer came to max_tokens. Then the time per weekly step and
    for one arm (52 training + repeats x 145 evaluation steps).
+
+4. Measure how much running requests side by side gains, at a given effort:
+       .venv/bin/python harness/pilot_rocco.py --speed-test 1,2,4 --effort medium
+   For each level n it sends n requests at once and reports total tokens per
+   second, which is what decides how many repeats can usefully share the server
+   (it is started with --parallel 4). Run it while nothing else is using the
+   server. Receipts: workdir/pilot/<backend>_speed_<effort>/calls.jsonl. It uses
+   made-up arithmetic tasks, not market data, so it reveals nothing about returns.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import concurrent.futures
+import hashlib
 import io
 import json
 import random
@@ -46,6 +56,8 @@ sys.path.insert(0, str(AGENT))
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(AGENT.parent / ".env")  # the repository-root .env, the one main.py finds
+
+from harness.rocco_provider import request_seed  # noqa: E402
 
 TRAIN_STEPS, EVAL_STEPS = 52, 145  # weekly bars in the configs' windows
 ANSWER = '<output><string name="answer">ANSWER</string></output>'
@@ -115,6 +127,62 @@ def probe(args) -> int:
     return 0 if text and image and number in image else 1
 
 
+def speed_task(k: int) -> list[dict]:
+    """A small reasoning task, different for each k so none shares a cached prompt."""
+    return [{"role": "system", "content": "Answer in the XML format the user gives."},
+            {"role": "user", "content": (
+                f"A shop sells item A at ${17 + k} and item B at ${29 + k}. A customer has "
+                f"${500 + 7 * k} and must buy at least {3 + k % 4} of each. Orders above "
+                f"{10 + k % 5} items get {5 + k % 10}% off the whole order. What is the largest "
+                f"number of items they can buy, and how many of each? Reply exactly as " + ANSWER)}]
+
+
+def speed_test(provider, levels: list[int]) -> list[dict]:
+    """For each level n: send n requests at once and measure total tokens per second."""
+    rows, k = [], 0
+
+    def one(task: int) -> dict:
+        messages = speed_task(task)
+        digest = hashlib.sha256(json.dumps(messages).encode()).hexdigest()
+        started = time.monotonic()
+        response = provider.send(messages, request_seed(provider.seed, digest, 0), "speed_test")
+        return {"elapsed_s": round(time.monotonic() - started, 3),
+                "tokens": response.usage.completion_tokens,
+                "finish_reason": response.choices[0].finish_reason}
+
+    for n in levels:
+        started = time.monotonic()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=n) as pool:
+            results = list(pool.map(one, range(k, k + n)))
+        k += n
+        wall = time.monotonic() - started
+        tokens = sum(r["tokens"] for r in results)
+        row = {"event": "speed", "at_once": n, "wall_s": round(wall, 1), "tokens": tokens,
+               "tokens_per_s": round(tokens / wall, 1), "requests": results,
+               "cut_off": sum(r["finish_reason"] != "stop" for r in results)}
+        provider.log(row)
+        rows.append(row)
+    base = rows[0]["tokens_per_s"]
+    print(f"{'at once':>7} {'wall s':>7} {'tokens':>7} {'tokens/s':>9} {'vs first':>9} {'cut off':>8}")
+    for r in rows:
+        print(f"{r['at_once']:7} {r['wall_s']:7.1f} {r['tokens']:7} {r['tokens_per_s']:9.1f} "
+              f"{r['tokens_per_s'] / base:8.2f}x {r['cut_off']:8}")
+    return rows
+
+
+def speed(args) -> int:
+    provider = provider_from_config(args.config, args.base_url, args.route)
+    provider.require_vision = False  # text only
+    if args.effort:
+        provider.reasoning_effort = args.effort
+    run = AGENT / "workdir" / "pilot" / f"{provider.backend}_speed_{provider.reasoning_effort}"
+    run.mkdir(parents=True, exist_ok=True)
+    provider.start_receipts(run)
+    speed_test(provider, [int(n) for n in args.speed_test.split(",")])
+    print(f"receipts: {run / 'calls.jsonl'}")
+    return 0
+
+
 def summarize(args) -> int:
     calls = [json.loads(line) for path in sorted((AGENT / args.summarize).rglob("calls.jsonl"))
              for line in path.read_text().splitlines()]
@@ -163,7 +231,12 @@ def main() -> int:
     ap.add_argument("--summarize", default=None, metavar="RUN_FOLDER",
                     help="summarise calls.jsonl under this folder (relative to agent/) instead")
     ap.add_argument("--repeats", type=int, default=5, help="evaluation repeats per arm, for --summarize")
+    ap.add_argument("--speed-test", default=None, metavar="LEVELS",
+                    help="send this many requests at once, e.g. 1,2,4, and compare total tokens/s")
+    ap.add_argument("--effort", default=None, help="reasoning effort for --speed-test")
     args = ap.parse_args()
+    if args.speed_test:
+        return speed(args)
     return summarize(args) if args.summarize else probe(args)
 
 
