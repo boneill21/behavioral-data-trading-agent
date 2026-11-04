@@ -35,8 +35,11 @@ PATH_FIELDS = ("kline_path", "trading_path")  # differ only by run folder
 OPTIONS = [  # weekly bars: about 12 steps each
     "provider.type=OfflineTestProvider",
     "dataset.news_path=datasets/weekly/news_stub",
-    "train_environment.start_date=2023-01-06", "train_environment.end_date=2023-03-31",
-    "valid_environment.start_date=2023-09-01", "valid_environment.end_date=2023-11-24",
+    "train_environment.start_date=2024-01-05", "train_environment.end_date=2024-03-29",
+    "valid_environment.start_date=2025-02-07", "valid_environment.end_date=2025-05-02",
+]
+SHORT_WINDOWS = [  # about four steps each
+    "train_environment.end_date=2024-01-26", "valid_environment.end_date=2025-02-28",
 ]
 
 
@@ -106,9 +109,11 @@ def test_memories_added_in_the_same_second_all_survive():
     assert sorted(memory.vectorstore.keys) == sorted(memory.memory)
 
 
-def run_arm(workdir: Path, *extra: str, expect_failure: bool = False) -> str:
-    cmd = [sys.executable, "harness/run_arm.py", "--arm", "control", "--repeats", "1",
-           "--workdir", str(workdir.relative_to(AGENT)), "--cfg-options", *OPTIONS, *extra]
+def run_arm(workdir: Path, *extra: str, expect_failure: bool = False, repeats: int = 1,
+            jobs: int = 1) -> str:
+    cmd = [sys.executable, "harness/run_arm.py", "--arm", "control", "--repeats", str(repeats),
+           "--jobs", str(jobs), "--workdir", str(workdir.relative_to(AGENT)),
+           "--cfg-options", *OPTIONS, *extra]
     done = subprocess.run(cmd, cwd=AGENT, capture_output=True, text=True)
     out = done.stdout + done.stderr
     if (done.returncode != 0) != expect_failure:
@@ -175,6 +180,26 @@ def test_resumed_run_matches_an_uninterrupted_one():
         assert len(list((eval_dir / "memory_records").iterdir())) <= ck.KEEP_MEMORY_SNAPSHOTS
         actions = set(valid["action"]) | set(train["action"])
         assert len(actions) > 1, f"offline model chose only {actions}; the test would prove little"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_repeats_run_together_match_repeats_run_in_turn():
+    needed = [AGENT / "datasets" / "weekly" / d / f"{ASSET}.parquet"
+              for d in ("price", "guidance", "news_stub")]
+    if not all(p.exists() for p in needed):
+        print("SKIP  test_repeats_run_together_match_repeats_run_in_turn: datasets not built")
+        return
+    root = Path(tempfile.mkdtemp(prefix="_test_jobs_", dir=AGENT / "workdir"))
+    try:
+        run_arm(root / "in_turn", *SHORT_WINDOWS, repeats=2)
+        run_arm(root / "together", *SHORT_WINDOWS, repeats=2, jobs=2)
+        for k in (1, 2):
+            name = f"{ASSET}_control_run{k}"
+            a = comparable(root / "in_turn" / name / "valid_records.json")
+            b = comparable(root / "together" / name / "valid_records.json")
+            assert a == b, f"repeat {k} differs when run alongside another"
+            assert (root / "together" / name / "memory_init").exists()
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

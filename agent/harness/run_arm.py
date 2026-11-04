@@ -24,9 +24,14 @@ and RESUMES an unfinished one from its newest complete per-day checkpoint
 in progress. Logs: workdir/trading/<tag>/run.log; the log of each interrupted
 attempt is kept as run.attempt<N>.log.
 
+--jobs N evaluates up to N repeats at a time. The Rocco server takes four
+requests at once (--parallel 4), and a run makes one request at a time, so keep
+the total across everything running at or below four: two arms side by side at
+--jobs 2 each. Each repeat has its own folder, process and Chrome.
+
 Usage (from agent/):
-    .venv/bin/python harness/run_arm.py --arm control
-    .venv/bin/python harness/run_arm.py --arm data --repeats 5
+    .venv/bin/python harness/run_arm.py --arm control --jobs 2
+    .venv/bin/python harness/run_arm.py --arm data --jobs 2
 Extra config overrides for every stage (e.g. a smoke test's dates):
     ... --cfg-options dataset.news_path=datasets/news_stub train_environment.end_date=...
 Keep a pilot or test away from the real runs with --workdir workdir/pilot, and
@@ -37,6 +42,7 @@ one route is never reused or continued on another.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import re
 import shutil
 import subprocess
@@ -131,6 +137,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--arm", required=True, choices=sorted(ARM_CONFIGS))
     ap.add_argument("--repeats", type=int, default=5)
+    ap.add_argument("--jobs", type=int, default=1, help="evaluation repeats to run at the same time")
     ap.add_argument("--cfg-options", nargs="*", default=[],
                     help="extra key=value overrides applied to every stage")
     ap.add_argument("--workdir", default=None,
@@ -140,7 +147,9 @@ def main():
     config = ARM_CONFIGS[args.arm]
     cfg = config_literals(AGENT / config)
     asset = cfg["selected_asset"]
-    workdir = (AGENT / (args.workdir or cfg["workdir"])).resolve()
+    # Not resolved: on Rocco agent/workdir is a symlink to /scratch, and every run
+    # path is written relative to agent/.
+    workdir = AGENT / (args.workdir or cfg["workdir"])
     extra = workdir_options(workdir) + args.cfg_options
     provider = Config.fromfile(str(AGENT / config)).provider  # `routes` is not a literal
 
@@ -162,13 +171,13 @@ def main():
         raise SystemExit(f"Training memory has an empty store: {expected}")
 
     # 2. Evaluate each repeat from its own copy of that memory.
-    for k in range(1, args.repeats + 1):
+    def evaluate_repeat(k: int) -> None:
         tag = f"{asset}_{args.arm}_run{k}"
         run_dir = workdir / tag
         check_same_route(run_dir, provider)
         if (run_dir / "valid_records.json").exists():
             print(f"[{tag}] already evaluated; skipping", flush=True)
-            continue
+            return
         resume, loaded = resume_args(run_dir, asset)
         if loaded is None:
             if run_dir.exists():
@@ -180,6 +189,13 @@ def main():
                  tag_options(tag) + [f"provider.seed={k}"] + extra, workdir)
         check_loaded(run_dir / "run.log", loaded)
         print(f"[{tag}] done; loaded {loaded}", flush=True)
+
+    # One repeat failing does not stop the others; re-running resumes whatever did not finish.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futures = [pool.submit(evaluate_repeat, k) for k in range(1, args.repeats + 1)]
+    failures = [str(f.exception()) for f in futures if f.exception() is not None]
+    if failures:
+        raise SystemExit("\n".join(failures))
 
 
 if __name__ == "__main__":
