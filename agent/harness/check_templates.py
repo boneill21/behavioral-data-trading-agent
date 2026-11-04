@@ -35,6 +35,8 @@ other than what was intended, so a run "works" and the result is quietly wrong.
     one left on a GPT pin goes to the wrong model
   a rebuilt feature matrix rescales past search      the matrix is the frozen snapshot
     values; guidance from it changes the treatment      build_guidance.py names
+  news that differs from the frozen selection         the runs' news file is the one
+    would change what both arms read                    fetch_news.py names
   a resumed training run saves its final memory      main.py saves to the run's own memory/
     over the checkpoint it loaded from                  and prunes old snapshots each day
 
@@ -58,6 +60,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bs4 import BeautifulSoup
 
 AGENT = Path(__file__).resolve().parents[1]
@@ -345,6 +348,14 @@ def check_main_and_assets(report: Report):
         report.fail("data", f"Data Pipelining/data/feature_matrix.csv is not the frozen snapshot "
                     f"from commit {FROZEN_MATRIX_COMMIT}; guidance built from it would carry "
                     "rescaled search values (harness/build_guidance.py)")
+    from fetch_news import FROZEN_NEWS_SHA256, news_sha256
+    news = AGENT / "datasets" / "weekly" / "news" / "SPY.parquet"
+    if not news.exists():
+        report.warn("data", f"{news.relative_to(AGENT)} is missing, so a scored run cannot start. "
+                    "Run harness/fetch_news.py, then harness/build_weekly.py.")
+    elif FROZEN_NEWS_SHA256 is None or news_sha256(pd.read_parquet(news)) != FROZEN_NEWS_SHA256:
+        report.fail("data", f"{news.relative_to(AGENT)} is not the frozen news; the arms would "
+                    "read a different selection (harness/fetch_news.py)")
     if "prune_checkpoints(memory_path)" not in main:
         report.fail("main.py", "daily memory snapshots are not pruned (harness/checkpoints.py); "
                     "each holds the whole memory, so a long run grows to gigabytes")

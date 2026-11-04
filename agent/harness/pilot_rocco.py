@@ -17,8 +17,7 @@ Check Rocco before a FinAgent run, then size the runs from a pilot's receipts.
 
 2. A short FinAgent pilot (a few weeks of training and evaluation, one repeat):
        .venv/bin/python harness/run_arm.py --arm control --repeats 1 --workdir workdir/pilot \\
-           --cfg-options dataset.news_path=datasets/weekly/news_stub \\
-           train_environment.start_date=2024-05-03 train_environment.end_date=2024-06-28 \\
+           --cfg-options train_environment.start_date=2024-05-03 train_environment.end_date=2024-06-28 \\
            valid_environment.start_date=2025-02-07 valid_environment.end_date=2025-04-04
 
 3. Summarise its receipts and project the full runs:

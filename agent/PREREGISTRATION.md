@@ -90,3 +90,40 @@ music for nine (2026-05-29 to 2026-07-24), GDELT for two (2025-06-20 and
 
 **Still open before any scored run.** The news source, the number of arms and the
 thesis text, the vision file, and the rest of the freeze list in the README.
+
+## 2026-11-04: the market news both arms read
+
+This fills the news source left open on 2026-11-03. Ben approved the rule below
+after seeing weekly article counts and a sample of headlines and article text. No
+returns were looked at, and no model has seen this news.
+
+**Source.** Alpaca's news API (Benzinga's feed), articles tagged SPY, on a free
+paper-trading key. 26,544 articles came back. Both arms read the same file.
+
+**Rule** (`harness/fetch_news.py`):
+1. Only articles with article text. About three in four items are one-line newsdesk
+   headlines with no body.
+2. The headline plus the first 2,000 characters of the body. The API's summaries
+   have a median of 141 characters, too thin to summarise.
+3. An article belongs to the first weekly bar whose close is at or after its
+   original publication time, 16:00 New York, or 13:00 on the half days 2023-11-24,
+   2024-11-29, 2025-07-03 and 2025-11-28.
+4. An article edited after its bar's close is dropped.
+5. Repeated headlines within a bar are dropped, keeping the earliest. Then at most
+   20 per bar, evenly spaced by publication time.
+
+**Result, frozen.** 3,173 articles on 159 bars, sha256 of the rows `ce8bcd0b0c1c...`
+(`FROZEN_NEWS_SHA256`). Stage 0 and the build refuse anything else. Training has 20
+on each of its 53 bars. Evaluation has 20 on 88 of its 91 bars, and 18, 19 and 16 on
+2025-10-24, 2025-12-19 and 2026-01-02. The chosen article ids are in
+`results/news/2026-11-04_alpaca_spy/`. The text is not committed, because Alpaca says
+its data may not be redistributed.
+
+**Limitations to state.**
+- Dropping the headline-only items loses some data releases, unless a longer article
+  in the selection covers them.
+- Even spacing does not rank by importance, so some single-stock stories are in, and
+  about 8% of the selection is two recurring market columns.
+- Most articles are cut at 2,000 characters (3,099 of 3,173).
+- Benzinga alone is one editorial source, and the SPY tag is theirs.
+- FinAgent's paper used a different news source (FMP).

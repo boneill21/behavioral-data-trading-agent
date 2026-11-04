@@ -39,6 +39,7 @@ agent/
 │   ├── build_weekly.py    daily prices, news, guidance -> weekly bars (datasets/weekly/)
 │   ├── memory_fix.py      unique memory keys, installed by main.py
 │   ├── build_strategy_records.py  strategy performance records (training window)
+│   ├── fetch_news.py      the frozen news both arms read (Alpaca), by the pre-registered rule
 │   ├── stub_news.py       placeholder news, smoke tests only
 │   ├── snapshot_fix.py    chart rendering fix, installed by main.py
 │   ├── rocco_provider.py  Qwen on Rocco (thinking on) + OpenAI embeddings; receipts
@@ -281,6 +282,8 @@ All inputs are built from the experiment config's dates. Run from `agent/`:
 .venv/bin/python harness/fetch_prices.py            # SPY daily prices, yfinance
 .venv/bin/python harness/build_guidance.py          # treatment input; sentiment cut points from training only
 .venv/bin/python harness/build_weekly.py            # weekly bars, and news/guidance stamped to them
+.venv/bin/python harness/fetch_news.py              # the frozen news; reuses its download
+.venv/bin/python harness/build_weekly.py            # again, to stamp that news onto the bars
 .venv/bin/python harness/build_strategy_records.py  # strategy records FinAgent requires, training window only
 
 # Checks, then the runs.
@@ -312,10 +315,17 @@ training histories. It removes 12 of 15 training runs, about 19% of the API
 cost. The long-term memories carry over in full. (FinAgent's 5-step "recent
 history" buffers are not saved, but no prompt reads them.)
 
-**No news source yet.** The configs read `datasets/news/`, which does not
-exist, so a scored run fails until one is chosen. For a smoke test only,
-`harness/stub_news.py` writes one labelled placeholder item per day to
-`datasets/news_stub/`; `build_weekly.py` turns it into
+**News.** Both arms read one frozen selection of Alpaca (Benzinga) articles,
+built by `harness/fetch_news.py` under a pre-registered rule: articles with text,
+at most 20 per weekly bar, evenly spaced by publication time, headline plus the
+first 2,000 characters. It needs `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`
+from a free paper-trading account in the root `.env`. Alpaca says its data may not
+be redistributed, so article text stays out of git and out of the thesis: only
+article ids and counts are committed, under `results/news/`. The same applies to
+anything from `workdir/`, whose memories and logs quote the articles.
+
+For a smoke test without the key, `harness/stub_news.py` writes one labelled
+placeholder item per day to `datasets/news_stub/`; `build_weekly.py` turns it into
 `datasets/weekly/news_stub/`, which a run has to opt into:
 
 ```bash
@@ -496,8 +506,12 @@ decisions that must be written down and not revisited:
 4. **Asset and date range.** `SPY`, with dates derived from the model's
    knowledge cutoff by the rule in "Choosing the dates". Freeze the rule, not
    just the dates it produced (`PREREGISTRATION.md`).
-5. **Whether the auxiliary strategy agents are active.** FinAgent's own
+5. **The news.** `harness/fetch_news.py`: the selection rule and the snapshot it
+   names (`FROZEN_NEWS_SHA256`; Stage 0 and the build both refuse any other). A
+   later download can differ because articles get edited, so keep
+   `datasets/news/raw_alpaca_SPY.jsonl`.
+6. **Whether the auxiliary strategy agents are active.** FinAgent's own
    ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
    without them isolates our guidance more cleanly.
-6. **Repetitions.** The abstract promises repeated runs to characterise
+7. **Repetitions.** The abstract promises repeated runs to characterise
    variability; LLM sampling is the dominant noise source.

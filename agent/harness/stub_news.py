@@ -2,10 +2,10 @@
 Write a PLACEHOLDER news file for smoke tests only:
 agent/datasets/news_stub/{ASSET}.parquet.
 
-FinAgent requires a news file, and the study has no historical news source
-yet. This writes one clearly labelled placeholder item per trading day, so a
-smoke test exercises the market-intelligence summaries, memory writes and
-retrieval end to end.
+The scored runs read the frozen news from harness/fetch_news.py. This writes
+one clearly labelled placeholder item per trading day instead, so a smoke test
+exercises the market-intelligence summaries, memory writes and retrieval end to
+end without an Alpaca key.
 
 It is written to `news_stub/`, NOT to `news/`, on purpose. The experiment
 configs point at `datasets/news`, so a scored run cannot pick this file up by
