@@ -26,6 +26,10 @@ Confidence Map added, from `res/thesis/atwater_confidence_map.txt`. Its config
 also differs by that one line, and `run_arm.py` refuses it until the text is
 approved (`FROZEN_THESIS_SHA256`).
 
+The model reads the two charts as text tables, not images, in all arms
+(`chart_mode = "text"`, `harness/chart_text.py`), because Rocco serves Qwen
+without its vision file.
+
 In all three arms the agent sizes its position. It names a target exposure of 0,
 25, 50, 75 or 100% instead of BUY, HOLD or SELL (`harness/target_exposure.py`), a
 deliberate departure from FinAgent's all-in, all-out agent. Buy-and-hold is the
@@ -49,6 +53,7 @@ agent/
 │   ├── build_weekly.py    daily prices, news, guidance -> weekly bars (datasets/weekly/)
 │   ├── memory_fix.py      unique memory keys, installed by main.py
 │   ├── target_exposure.py position sizing: target exposure replaces BUY/HOLD/SELL, installed by main.py
+│   ├── chart_text.py      the two charts as text tables (chart_mode = "text"; Rocco has no vision file)
 │   ├── build_strategy_records.py  strategy performance records (training window)
 │   ├── fetch_news.py      the frozen news both arms read (Alpaca), by the pre-registered rule
 │   ├── stub_news.py       placeholder news, smoke tests only
@@ -416,11 +421,11 @@ workdir/trading/<ASSET>_<arm>_run<k>/valid_records.json   # arm: control | data 
 - **Per-run tags (handled).** `memory.tag`, `plots.tag` and `dataset.tag` are
   fixed when the config is parsed, so overriding only `tag` would share one
   memory folder between repeats. `run_arm.py` sets all four.
-- **Operating costs.** The abstract promises returns net of "trading and
-  operating costs". The evaluator deducts trading costs only. On Rocco the
-  model costs GPU time rather than API fees (embeddings cost cents), which
-  is negligible next to the $1M book; decide whether to deduct a figure or
-  report it separately.
+- **Operating costs (decided).** The abstract promises returns net of "trading
+  and operating costs". The evaluator deducts trading costs only. On Rocco the
+  model costs GPU time rather than API fees (embeddings cost cents), which is
+  negligible next to the $1M book, so operating costs are reported separately
+  (`PREREGISTRATION.md`).
 - **Name collision.** FinAgent's own `finagent/metrics/metrics.py` uses `CR` for
   the *Calmar* ratio, and its `SR` scales with √(days in sample). Don't mix its
   numbers with these.
@@ -526,8 +531,9 @@ decisions that must be written down and not revisited:
 6. **Position sizing.** Target exposure of 0, 25, 50, 75 or 100%
    (`harness/target_exposure.py`, and the decision prompts). The evaluator reports
    average exposure and turnover beside the four protocol metrics.
-7. **Whether the auxiliary strategy agents are active.** FinAgent's own
-   ablation (paper Table 5) shows they *reduced* crypto return by 21%. Running
-   without them isolates our guidance more cleanly.
+7. **The auxiliary strategy agents stay on (decided).** FinAgent's own ablation
+   (paper Table 5) shows they *reduced* crypto return by 21%, and running without
+   them would isolate our guidance more cleanly. They stay to keep the agent close
+   to the published system (`PREREGISTRATION.md`).
 8. **Repetitions.** The abstract promises repeated runs to characterise
    variability; LLM sampling is the dominant noise source.

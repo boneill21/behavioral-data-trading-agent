@@ -20,6 +20,7 @@ install_snapshot_fix()
 from harness.memory_fix import install as install_memory_fix
 install_memory_fix()
 from harness.target_exposure import current_exposure, install as install_target_exposure
+from harness.chart_text import kline_text, trading_text
 install_target_exposure()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
 import harness.rocco_provider  # noqa: F401  registers RoccoProvider (the scored runs)
@@ -255,7 +256,8 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
     if kline_path is None:
         raise RuntimeError(f"Kline chart failed to render for {info['date']}; see the error printed above.")
     params.update({
-        "kline_path": kline_path
+        "kline_path": kline_path,
+        "kline_text": kline_text(state, info, mode),  # read instead with chart_mode = "text"
     })
 
     # tools
@@ -353,7 +355,8 @@ def run_step(cfg, state, info, plots, memory, provider, diverse_query, strategy_
         if trading_path is None:
             raise RuntimeError(f"Trading chart failed to render for {info['date']}; see the error printed above.")
     params.update({
-        "trading_path": trading_path
+        "trading_path": trading_path,
+        "trading_text": trading_text(trading_records),  # read instead with chart_mode = "text"
     })
 
     # high level reflection

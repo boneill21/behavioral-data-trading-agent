@@ -121,6 +121,12 @@ trip it every step (an offline weekly run kept 12 of 57). `harness/memory_fix.py
 installed by `main.py`, appends a sequence number to the key. Stage 0 fails
 without it, and `harness/test_resume.py` checks it.
 
+**Charts as text.** With `chart_mode = "text"` the configs use the
+`*_text.html` reflection templates, whose modules hold a table where the chart
+image was. `main.py` builds both tables every step (`harness/chart_text.py`),
+mirroring `finagent/plots/kline.py` and `trading.py`, including the evaluation
+cut at the current week. No vendored code changes.
+
 **Position sizing.** Upstream's agent is all-in or all-out. `harness/target_exposure.py`,
 installed by `main.py`, makes the decision a target exposure of 0, 25, 50, 75 or
 100% and replaces the environment's trade sizing to reach it. `main.py` records the

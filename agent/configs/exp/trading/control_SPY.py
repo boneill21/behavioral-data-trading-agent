@@ -62,16 +62,21 @@ look_back_days = long_term_past_date_range
 previous_action_look_back_days = 14
 top_k = 5
 
+# Rocco serves Qwen without its vision file, so the two reflection stages read
+# their charts as text tables (harness/chart_text.py, the *_text.html
+# templates). For images, set "image" and drop _text from the four paths below.
+chart_mode = "text"
+
 train_latest_market_intelligence_summary_template_path = "res/prompts/template/train/trading/latest_market_intelligence_summary.html"
 train_past_market_intelligence_summary_template_path = "res/prompts/template/train/trading/past_market_intelligence_summary.html"
-train_low_level_reflection_template_path = "res/prompts/template/train/trading/low_level_reflection.html"
-train_high_level_reflection_template_path = "res/prompts/template/train/trading/high_level_reflection.html"
+train_low_level_reflection_template_path = "res/prompts/template/train/trading/low_level_reflection_text.html"
+train_high_level_reflection_template_path = "res/prompts/template/train/trading/high_level_reflection_text.html"
 train_decision_template_path = "res/prompts/template/train/trading/decision.html"
 
 valid_latest_market_intelligence_summary_template_path = "res/prompts/template/valid/trading/latest_market_intelligence_summary.html"
 valid_past_market_intelligence_summary_template_path = "res/prompts/template/valid/trading/past_market_intelligence_summary.html"
-valid_low_level_reflection_template_path = "res/prompts/template/valid/trading/low_level_reflection.html"
-valid_high_level_reflection_template_path = "res/prompts/template/valid/trading/high_level_reflection.html"
+valid_low_level_reflection_template_path = "res/prompts/template/valid/trading/low_level_reflection_text.html"
+valid_high_level_reflection_template_path = "res/prompts/template/valid/trading/high_level_reflection_text.html"
 valid_decision_template_path = "res/prompts/template/valid/trading/decision.html"
 
 dataset = dict(
@@ -179,4 +184,4 @@ decision = dict(type="DecisionTrading", model=llm_model)
 # itself use provider.base_url=http://127.0.0.1:8000/v1; 18000 is the laptop
 # tunnel. Embeddings on either route: OpenAI's emb_model in openai_config.json.
 provider = dict(type="RoccoProvider", embedding_cfg_path="configs/openai_config.json",
-                seed=42, max_tokens=16384, **routes[route])
+                seed=42, max_tokens=16384, require_vision=chart_mode == "image", **routes[route])

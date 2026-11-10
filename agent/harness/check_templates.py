@@ -76,7 +76,7 @@ STEPS = ("latest_market_intelligence_summary", "past_market_intelligence_summary
 # previous_*, trader_preference), prompt/helper.py (prepared_tools_params,
 # prepare_*_params) and each prompt/trading/*.py (convert_to_params, run).
 # check_key_sources() fails if any key here stops appearing in that code.
-_TOOLS = {"kline_path", "guidance", "sentiment", "strategy1", "strategy2", "strategy3",
+_TOOLS = {"kline_path", "kline_text", "guidance", "sentiment", "strategy1", "strategy2", "strategy3",
           "strategy4", "trading_record1", "trading_record2", "trading_record3",
           "trading_record4", "buy_and_hold_record"}
 _ASSET = {"date", "asset_name", "asset_type", "asset_symbol", "asset_exchange", "asset_sector",
@@ -90,7 +90,7 @@ _NEXT_MOVES = {f"{h}_term_next_{k}" for h in ("short", "medium", "long")
                for k in ("price_movement", "date_range")}
 _LLR = _PAST | {"past_market_intelligence_summary"} | _PAST_MOVES | _NEXT_MOVES
 _HLR = _LLR | {"low_level_reflection_reasoning", "low_level_reflection_query",
-               "latest_low_level_reflection", "past_low_level_reflection", "trading_path",
+               "latest_low_level_reflection", "past_low_level_reflection", "trading_path", "trading_text",
                "previous_date", "previous_action", "previous_reasoning",
                "previous_action_look_back_days", "previous_action_and_reasoning"}
 _DECISION = _HLR | {"high_level_reasoning", "high_level_improvement", "high_level_summary",
@@ -272,6 +272,13 @@ def check_configs(report: Report):
                 if not str(info.get(key, "")).strip():
                     report.fail(where, f"asset_infos[{symbol!r}] lacks {key!r}")
         check_stage_models(path, report, where)
+        mode = cfg.get("chart_mode", "image")
+        for stage in ("low_level_reflection", "high_level_reflection"):
+            for run in ("train", "valid"):
+                rel = str(cfg.get(f"{run}_{stage}_template_path", ""))
+                if (mode == "text") != rel.endswith("_text.html"):
+                    report.fail(where, f"chart_mode is {mode!r} but {run}_{stage}_template_path is "
+                                f"{rel}; a text route would be sent images, or an image route tables")
         # Embargo: training reflections are written with sight of the next
         # long_term_next_date_range trading days, and training Kline charts show
         # them. Those memories are retrieved during evaluation, so the gap must
@@ -413,9 +420,12 @@ def main(argv=None) -> int:
     modules = load_modules(report)
     used_modules = set()
     for mode in ("train", "valid"):
-        for step in STEPS:
-            path = RES / "template" / mode / "trading" / f"{step}.html"
-            where = f"{mode}/{step}"
+        # Each step's template, and its chart_mode = "text" version where there is one.
+        for step, suffix in [(step, suffix) for step in STEPS for suffix in ("", "_text")]:
+            path = RES / "template" / mode / "trading" / f"{step}{suffix}.html"
+            where = f"{mode}/{step}{suffix}"
+            if suffix and not path.exists():
+                continue
             if not path.exists():
                 report.fail(where, f"{path.relative_to(AGENT)} missing")
                 continue

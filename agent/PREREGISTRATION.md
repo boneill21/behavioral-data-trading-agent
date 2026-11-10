@@ -181,3 +181,41 @@ state that this text is a paraphrase written for the study.
 
 **Left out on purpose.** Any mapping from individual indicators to parts of the map,
 so the agent decides that itself, and any trading rule or threshold.
+
+## 2026-11-04: strategy agents and operating costs
+
+Decided by Ben O'Neill, before any scored run.
+
+**Strategy agents stay on, in all arms.** FinAgent's paper found they reduced crypto
+return by 21% (Table 5), and turning them off would isolate the guidance more cleanly.
+They stay on to keep the agent close to the published system, since position sizing
+already changes its trading method.
+
+**Operating costs are reported separately, not deducted.** The primary outcome is
+therefore net of trading costs only. The model runs on Rocco's GPU rather than a paid
+API, and embeddings cost little next to the $1M portfolio. The thesis should say this,
+because the abstract promises returns net of "trading and operating costs".
+
+## 2026-11-09: charts as text tables
+
+Decided by Ben O'Neill, because Rocco still serves Qwen without its vision file and
+no date for it has been given. No scored run has started.
+
+**The change, in all arms.** The two reflection stages read their charts as text
+tables instead of images (`chart_mode = "text"`, `harness/chart_text.py`):
+- **Low-level reflection:** each weekly bar's open, high, low and close, with MA5 and
+  the 5-week Bollinger Bands, the same indicators the Kline chart draws. Evaluation
+  tables stop at this week, as the chart does.
+- **High-level reflection:** each past week's Adj Close, the resulting trade, the
+  target exposure and the cumulative return after it, the same rows the trading
+  chart draws.
+
+The prompt text that described the charts now describes the tables. The charts are
+still drawn and saved, but no request carries an image, and the provider no longer
+requires a vision file.
+
+**This departs from FinAgent's paper,** which feeds these charts as images to a
+multimodal model. The agent here gets the exact numbers instead of a picture of them.
+
+**One mode for the whole study.** Whichever mode the scored runs start in is kept to
+the end. Runs in different modes are never pooled or compared as the same agent.
