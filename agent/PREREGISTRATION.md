@@ -219,3 +219,31 @@ multimodal model. The agent here gets the exact numbers instead of a picture of 
 
 **One mode for the whole study.** Whichever mode the scored runs start in is kept to
 the end. Runs in different modes are never pooled or compared as the same agent.
+
+## 2026-11-11: the server, and starting the scored runs straight after the pilot
+
+Decided by Ben O'Neill. No scored run has started.
+
+**The server.** Antonio Mastropaolo lent this study one of Rocco's GPUs (an L40S). Ben
+serves the model on it with Antonio's llama.cpp build (b11962) and the same model file
+(unsloth `Qwen3.8-27B-UD-Q4_K_M.gguf`), named "rocco", text only, 4 slots of 65,536
+tokens each. Before the pilot, everything the server reports in /props and /v1/models
+(model file, build, chat template, slots, context, default sampling) was compared with
+the record of Antonio's server from 2026-11-04 and matched.
+
+**Starting the scored runs.** If the GPU is still available when the short pilot ends,
+the scored runs start without waiting for review, provided:
+1. the pilot finishes, training and its one evaluation repeat. A run stops if a call is
+   still incomplete after 3 tries, or if a decision is not a valid target, so finishing
+   means every call eventually completed;
+2. at most 10% of the pilot's calls needed a re-ask;
+3. the offline checks pass (`check_templates.py`, `check_arms.py`).
+
+If any of these fails, nothing starts until the pilot has been reviewed. Its returns are
+not looked at either way. Its timings are reported, but they do not decide whether the
+runs start.
+
+**How they run.** The three arms run side by side, as planned: control with 2 evaluation
+repeats at a time, data and thesis with 1 each, so at most four requests at once. After a
+failure, an arm is restarted up to 8 times, 15 minutes apart, and resumes from its last
+complete week. This covers server outages; it never changes the settings.
