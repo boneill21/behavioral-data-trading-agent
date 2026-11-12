@@ -210,7 +210,7 @@ threshold and rule are fixed in [`PREREGISTRATION.md`](PREREGISTRATION.md).
 Both arms call stock Qwen3.8-27B, 4-bit (`unsloth/Qwen3.8-27B-GGUF`, file
 `Qwen3.8-27B-UD-Q4_K_M.gguf`), served by llama.cpp on the lab's Rocco server,
 through [`harness/rocco_provider.py`](harness/rocco_provider.py), with thinking on
-(effort `xhigh`, as the workbench verified), Qwen's recommended thinking
+(effort `medium`; `xhigh` until 2026-11-12, see the pre-registration log), Qwen's recommended thinking
 sampling (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the repeat's seed.
 Only the final answer reaches FinAgent; an answer that was cut off, empty or
 came without thinking is asked again with a new seed, at most 3 times. Each run

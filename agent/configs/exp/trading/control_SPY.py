@@ -138,7 +138,8 @@ memory = dict(
 
 # THE MODEL ROUTE, the same in both arms (check_arms.py). Change `route` in both
 # files to switch; run_arm.py refuses to continue a run made on another route.
-#   rocco       Qwen3.8-27B on Rocco, thinking effort xhigh (workbench-verified).
+#   rocco       Qwen3.8-27B on Rocco, thinking effort medium (xhigh until
+#               2026-11-12; PREREGISTRATION.md).
 #               The server calls any model "rocco"; served_file pins the weights.
 #               Sampling: Qwen's recommendation for thinking mode.
 #   openrouter  Gemini 3.8 Flash through OpenRouter (OPENROUTER_API_KEY). Its
@@ -150,7 +151,7 @@ route = "rocco"
 routes = dict(
     rocco=dict(backend="rocco", base_url="http://127.0.0.1:18000/v1", model="rocco",
                served_file="Qwen3.8-27B-UD-Q4_K_M.gguf",
-               reasoning_effort="xhigh", temperature=1.0, top_p=0.95, top_k=20, min_p=0.0),
+               reasoning_effort="medium", temperature=1.0, top_p=0.95, top_k=20, min_p=0.0),
     openrouter=dict(backend="openrouter", model="google/gemini-3.8-flash",
                     reasoning_effort="high", temperature=1.0, top_p=0.95, top_k=None, min_p=None),
 )
@@ -184,4 +185,5 @@ decision = dict(type="DecisionTrading", model=llm_model)
 # itself use provider.base_url=http://127.0.0.1:8000/v1; 18000 is the laptop
 # tunnel. Embeddings on either route: OpenAI's emb_model in openai_config.json.
 provider = dict(type="RoccoProvider", embedding_cfg_path="configs/openai_config.json",
-                seed=42, max_tokens=16384, require_vision=chart_mode == "image", **routes[route])
+                seed=42, max_tokens=32768, timeout=3600.0, require_vision=chart_mode == "image",
+                **routes[route])

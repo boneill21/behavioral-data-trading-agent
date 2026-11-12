@@ -173,7 +173,7 @@ chat requests to Qwen on Rocco with thinking on and Qwen's sampling, returns
 only the final answer, re-asks an incomplete one with a new seed, waits out
 server outages, and writes `calls.jsonl` receipts. Upstream callers never pass
 `max_tokens`, so its 4096 default would have applied; the provider uses its own
-(16384, counting thinking). `SeededOpenAIProvider` remains for gpt-4o smoke tests.
+(set in the configs: 32768, counting thinking). `SeededOpenAIProvider` remains for gpt-4o smoke tests.
 
 ## Vendored asset: echarts
 

@@ -247,3 +247,29 @@ runs start.
 repeats at a time, data and thesis with 1 each, so at most four requests at once. After a
 failure, an arm is restarted up to 8 times, 15 minutes apart, and resumes from its last
 complete week. This covers server outages; it never changes the settings.
+
+## 2026-11-12: answer limit and thinking effort, after a false start
+
+Decided by Ben O'Neill. No returns were looked at.
+
+**What happened.** The pilot passed on 2026-11-12 at 03:56 UTC (81 calls, none re-asked)
+and the three arms started training. By 21 to 25 of 53 training weeks, the high-level
+reflection was hitting the 16,384-token limit more and more often: in each arm's last 10
+reflection calls, 6 (control), 7 (data) and 1 (thesis). That stage reads every past trade
+as a table, so its prompt grew from about 2,700 to about 11,000 tokens, and its thinking
+grew with it. Control's run had stopped once and data's twice after 3 cut-offs in a row.
+The pilot, at 9 weeks, was too short to show this. The runs also took about half an hour
+per weekly step, which projected 9 to 10 days for the study.
+
+**The change, in all arms and all stages:**
+- `max_tokens` 16,384 → 32,768 (counting thinking). Prompt and answer still fit the
+  server's 65,536 tokens per slot.
+- Thinking effort `xhigh` → `medium`, to bring the study back to a few days on a GPU
+  that is on loan.
+- Request timeout 20 → 60 minutes, so a full-length answer is not cut off by the clock.
+
+**The false start is discarded.** All three arms start again from week 1. The stopped
+runs are kept on Rocco as `workdir/trading_aborted_2026-11-12_xhigh_16k` and are never
+scored, pooled or resumed. The 2026-11-03 decision on effort (`xhigh`) is superseded.
+The pilot is not re-run: it showed that the pipeline works, and these settings change
+only how long the model may think.
