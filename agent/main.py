@@ -22,6 +22,8 @@ install_memory_fix()
 from harness.target_exposure import current_exposure, install as install_target_exposure
 from harness.chart_text import kline_text, trading_text
 install_target_exposure()
+from harness.answer_checks import install as install_answer_checks
+install_answer_checks()
 import harness.seeded_provider  # noqa: F401  registers SeededOpenAIProvider
 import harness.rocco_provider  # noqa: F401  registers RoccoProvider (the scored runs)
 import harness.offline_provider  # noqa: F401  registers OfflineTestProvider (tests only)

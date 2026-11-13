@@ -134,6 +134,13 @@ target and replays it on resume, and the decision and reflection prompt modules 
 for it. Stage 0 fails without it. This is a change of method, in all arms, recorded
 in `PREREGISTRATION.md`.
 
+**Nested answer fields.** Upstream checks only an answer's top-level fields, but
+`finagent/prompt/helper.py` reads the low-level reflection's three
+`*_term_reasoning` fields inside `reasoning`. `harness/answer_checks.py`, installed
+by `main.py`, re-asks an answer missing one, as upstream does for a missing
+top-level field (`harness/test_answer_checks.py`). Only answers that would have
+crashed the run are affected.
+
 **Weekly steps.** No vendored code changes. FinAgent counts everything in
 price rows (the environment's step, `look_back_days`, the reflection
 horizons), so `harness/build_weekly.py` supplies weekly bars and the configs

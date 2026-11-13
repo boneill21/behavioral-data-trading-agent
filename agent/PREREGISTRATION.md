@@ -273,3 +273,23 @@ runs are kept on Rocco as `workdir/trading_aborted_2026-11-12_xhigh_16k` and are
 scored, pooled or resumed. The 2026-11-03 decision on effort (`xhigh`) is superseded.
 The pilot is not re-run: it showed that the pipeline works, and these settings change
 only how long the model may think.
+
+## 2026-11-13: re-asking a low-level reflection with a misnamed field
+
+Decided by Ben O'Neill. No returns were looked at.
+
+**What happened.** Thesis run 1 stopped at evaluation week 32 (2025-09-19). Qwen's low-level
+reflection named one of its three reasoning fields `large_term_reasoning` instead of
+`long_term_reasoning`. Upstream FinAgent checks only the answer's top-level fields, so the
+answer was accepted, and the run crashed on the next line, which reads the field. The
+answer is added to memory only after that line, so it never reached the agent's memory.
+
+**The change, in all arms.** `harness/answer_checks.py` checks all three reasoning fields.
+An answer missing one is asked again with a new seed, at most 3 times, as an answer missing
+a top-level field already is. Every other answer is untouched, so no step that has already
+run would have gone differently. No other stage reads fields nested inside an answer.
+
+**Rollout.** Processes already running keep the code they started with. Every run started
+or resumed from now on uses the check, including thesis run 1, which resumes from its last
+complete week. A run already in progress that hits the same slip stops as before and
+resumes with the check.
