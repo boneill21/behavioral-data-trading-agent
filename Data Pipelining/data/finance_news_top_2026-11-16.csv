@@ -1,0 +1,6 @@
+rank,title,description,url,published_at,source,entity_count,provider_sentiment_avg,sentiment_compound,sentiment_pos,sentiment_neu,sentiment_neg
+1,United Airlines reports system outage affecting departing flights,"United Airlines passenger planes are seen at gates at Newark Liberty International Airport (EWR) in Newark, New Jersey, on November 15, 2026.
+
+United Airlines o...",https://www.cnbc.com/2026/11/16/united-airlines-outage-faa.html,2026-11-16T22:25:37.000000Z,cnbc.com,0,,0.8957,0.289,0.711,0.0
+2,Berkshire Hathaway raised its stake in Delta in the third quarter. It also trimmed a key bank holding,"Berkshire Hathaway added to several stock positions in the third quarter while trimming others, including Bank of America.",https://www.cnbc.com/2026/11/16/berkshire-hathaway-raised-its-stake-in-delta-air-in-the-third-quarter.html,2026-11-16T22:22:52.000000Z,cnbc.com,0,,0.0,0.0,1.0,0.0
+3,Envoy Global Pricing 2026: What It Costs & How Quotes Work,"Envoy Global pricing: quote-only pricing. What we verified, next to published prices from eimmigration, CampLegal, and DocketWise.",https://leadchangegroup.com/software/envoy-global/pricing/,2026-11-16T22:13:54.000000Z,leadchangegroup.com,0,,0.0,0.0,1.0,0.0
