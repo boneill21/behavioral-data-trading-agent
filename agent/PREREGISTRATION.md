@@ -293,3 +293,55 @@ run would have gone differently. No other stage reads fields nested inside an an
 or resumed from now on uses the check, including thesis run 1, which resumes from its last
 complete week. A run already in progress that hits the same slip stops as before and
 resumes with the check.
+
+## 2026-12-03: the tracing study: cases, judge and analysis
+
+Decided by Ben O'Neill, before any case has been judged or labeled. The judge prompt was
+developed on 34 records that are not cases (19 training-window changes of target and 15
+evaluation weeks without a change); no case was shown to the judge or read for labeling.
+
+**Cases.** A case is an executed evaluation week in which the target exposure changed, the
+opening trade of each run counting as a change from 0%. It is *good* if the target rose and
+SPY's log return over the following week was positive, or the target fell and that return was
+negative; otherwise it is *bad*. Weeks with no change are not cases. All cases are judged: 336
+in the 15 runs (185 good, 151 bad; 103 control, 139 data, 94 thesis), 15 of them opening trades.
+`harness/trace_cases.py` builds the table and refuses one that does not reproduce these counts.
+
+**What the judge reads.** `harness/trace_trajectories.py` extracts each case's decision call,
+linked to its logged call by the prompt hash. `harness/trace_judge.py` renders it with the
+target before and after, the market intelligence, the guidance section (the mood block, or
+"no guidance"), the strategy signals, the account state, the agent's thinking and its final
+answer. The price analysis and the past reflections are left out, and dates and the years
+2022-2027 are replaced by placeholders. The judge is not told the arm, the run, the label or
+the market's direction.
+
+**The judge.** Claude Sonnet 5.5 (`claude-sonnet-5-5`, effort medium), run through the Claude
+Code CLI 2.1.302 in print mode with safe mode, no tools and no MCP servers, one fresh call per
+case from an empty folder. Its system prompt is `harness/trace_judge_prompt.txt`, SHA-256
+`3c5ecdb63ca393949789ac997e37ccc92f668195849722c2f06ec09add4654dc`, and its answer must fit the
+schema in `trace_judge.py`: mood_role (decisive, contributing, outweighed, dismissed,
+not_mentioned), mood_reading, mood_agrees_with_change, primary_driver, signals_cited, one to
+three verbatim quotations, and a rationale. An answer whose quotations do not appear in the
+agent's reasoning or answer, or that does not fit the schema, is asked again, at most 3 times
+in all; a case with no accepted answer is reported as unlabeled. Every case is judged twice
+(passes 1 and 2) with the same prompt and model. Pass 1 gives the reported labels; pass 2
+measures their stability.
+
+**The person's labels.** A random subset of 48 cases, 8 for each arm and label (seed
+20261203), is labeled by Ben O'Neill with the same fields, blind to whether the case is good or
+bad, to the market's next week and to the judge's answer. Only then is the
+judge's label shown and any change of mind recorded separately. Agreement on mood_role is
+reported as Cohen's kappa on the blind labels.
+
+**Analysis.**
+1. Main: in the data and thesis arms, the share of good cases and of bad cases whose
+   mood_role is decisive or contributing, and their difference, with a 95% interval from a
+   bootstrap that resamples runs within the arm and cases within run (10,000 draws, seed
+   20261203).
+2. The control arm as a check on the judge: the share of control cases with any mood_role
+   other than not_mentioned or any signal cited. Each such case is read before it is counted
+   as a judge error, since the agent can write about mood it read in the news.
+3. Descriptive: primary_driver by arm and label; signals_cited by arm and label; in the mood
+   arms, mood_agrees_with_change by label; the thesis arm's use of the map.
+4. Stability: agreement of passes 1 and 2 on mood_role and primary_driver (Cohen's kappa).
+All of these describe what the written reasoning credits, not what caused a decision.
