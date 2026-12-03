@@ -194,7 +194,8 @@ def main() -> int:
             result = call_judge(record, args.model, args.effort, args.empty, args.timeout)
             answer = result.get("structured_output")
             if result.get("is_error") or not isinstance(answer, dict):
-                problem = f"no structured answer: {str(result.get('stderr') or result.get('result'))[:200]}"
+                why = result.get("stderr") or result.get("result") or result.get("stdout")
+                problem = f"no structured answer: {str(why).strip()[:300]}"
             else:
                 problem = check(answer, quotable)
             entry = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"),

@@ -95,6 +95,28 @@ def test_leak_pattern_catches_run_names():
     assert not tt.LEAKS.search("The data show consumer confidence fell.")
 
 
+def test_subset_draws_eight_per_cell_in_mixed_order():
+    import pandas as pd
+    import trace_label as tl
+    cases = pd.DataFrame([{"case_id": f"{arm}{label}{k}", "arm": arm, "label": label}
+                          for arm in ("control", "data", "thesis")
+                          for label in ("good", "bad") for k in range(20)])
+    ids = tl.draw_subset(cases)
+    assert len(ids) == 48 == len(set(ids)) and ids == tl.draw_subset(cases)
+    picked = cases.set_index("case_id").loc[ids]
+    assert picked.groupby(["arm", "label"]).size().eq(8).all()
+    assert len(set(picked["arm"][:6])) > 1  # not grouped by arm
+
+
+def test_a_label_needs_every_field():
+    import trace_label as tl
+    fields = {"mood_role": "dismissed", "mood_reading": "bearish",
+              "mood_agrees_with_change": "no", "primary_driver": "news", "signals_cited": []}
+    assert tl.valid(fields) is None
+    assert "mood_reading" in tl.valid({**fields, "mood_reading": None})
+    assert tl.valid({**fields, "signals_cited": ["vibes"]}) == "unknown signal"
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for test in tests:
