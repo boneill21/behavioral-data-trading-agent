@@ -1,0 +1,36 @@
+{
+  "rule": "harness/fetch_news.py",
+  "source": "Alpaca news API (Benzinga)",
+  "asset": "SPY",
+  "cap_per_bar": 20,
+  "text_chars": 2000,
+  "sha256": "ce8bcd0b0c1cd54bd2877be07f4c91276e5a506392d50480e84354657f3d70b4",
+  "counts": {
+    "downloaded": 26544,
+    "with_text": 6254,
+    "in_window": 6235,
+    "not_edited_after_close": 6209,
+    "unique_headlines": 6155,
+    "selected": 3173
+  },
+  "text_length_median": 2000,
+  "cut_at_text_chars": 3099,
+  "train": {
+    "bars": 53,
+    "articles": 1060,
+    "fewest_on_a_bar": 20,
+    "median": 20.0,
+    "bars_below_cap": 0,
+    "bars_below_5": 0,
+    "bars_empty": 0
+  },
+  "evaluation": {
+    "bars": 91,
+    "articles": 1813,
+    "fewest_on_a_bar": 16,
+    "median": 20.0,
+    "bars_below_cap": 3,
+    "bars_below_5": 0,
+    "bars_empty": 0
+  }
+}

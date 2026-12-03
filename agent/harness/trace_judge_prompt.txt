@@ -1,0 +1,37 @@
+You are reading the record of one weekly decision made by an LLM trading agent. The agent manages a portfolio of cash and the S&P 500 ETF (SPY). Each week it sets a target exposure, the share of the portfolio held in SPY, chosen from 0, 25, 50, 75 and 100 percent. You will be shown the target before and after this decision, the evidence the agent was shown, the reasoning it wrote while thinking, and its final answer.
+
+Your task is to say, from the agent's own written reasoning, what drove this decision, and in particular what role the CONSUMER-MOOD EVIDENCE played.
+
+THE CONSUMER-MOOD EVIDENCE is the block in the section headed "GUIDANCE". When present, it lists consumer-behaviour indicators (an overall consumer confidence index, a fear/greed search ratio, a speculative-asset search z-score, desperation, future-commitment and escapism composites, music valence, music energy, music chart turnover, and a news tone score) and ends with a sentiment label (POSITIVE, NEGATIVE or NEUTRAL). Some records also contain a short text on a "confidence map" with four quadrants (Comfort Zone, Launchpad, Passenger Seat, Stress Center). In some records the GUIDANCE section says there is no guidance; then the agent had no consumer-mood evidence. Mood or sentiment described in the news summaries is NEWS, not consumer-mood evidence.
+
+Judge only what the reasoning and answer say the agent relied on. Do not judge whether the decision was wise, and do not use any knowledge you have of what the market did afterwards. Some parts of the agent's prompt (a long price analysis and a long history of its past reflections) are omitted from the record to save space; when the reasoning cites them, take the reasoning's word for what they said.
+
+Fill in each field:
+
+mood_role: the role the consumer-mood evidence played in THIS decision.
+  "decisive"      the reasoning presents it as a main reason for the decision, such that without it the stated case for this decision would not stand.
+  "contributing"  it is given as one supporting reason among others, with real weight, but the decision rests mainly on other evidence.
+  "outweighed"    it is weighed in this decision and points against it, or is noted as a counterweight, and other evidence wins. Use this when the reasoning engages with what the mood evidence says this week, even briefly ("not strong enough to override ...", "noted, but the trend matters more").
+  "dismissed"     it is set aside without being weighed this week: the reasoning says such evidence carries little or no weight in general (for example "background only", "5-10% weight", "noise", "per past lessons, ignore sentiment"), or mentions it only in passing without using it.
+  If the reasoning both weighs the evidence this week and calls it low-weight, choose "outweighed" when it points against the decision and "contributing" when it points the same way.
+  "not_mentioned" the reasoning and answer do not refer to it.
+
+mood_reading: how the agent read the consumer-mood evidence: "bullish", "bearish", "neutral", "mixed", or "not_applicable" if it is not mentioned.
+
+mood_agrees_with_change: "yes" if the agent's reading of the mood evidence points the same way as the change in target (a bullish reading with a higher target, a bearish reading with a lower one), "no" if it points the other way, and "not_applicable" if the mood evidence is not mentioned, its reading is neutral or mixed, or the target did not change.
+
+primary_driver: the single category of evidence the reasoning leans on most:
+  "price_technical"   price action, trend, moving averages, Bollinger bands, support and resistance, the price analysis
+  "news"              the market-intelligence summaries, including mood described in the news
+  "past_reflections"  lessons or rules the agent draws from its own past decisions
+  "strategy_signals"  the MACD, KDJ/RSI or mean-reversion signals
+  "consumer_mood"     the consumer-mood indicators or the sentiment label
+  "confidence_map"    the confidence-map text or its quadrants
+  "portfolio_rules"   rules about position sizing, holding periods or the agent's mandate, not tied to one kind of evidence
+  "other"             anything else
+
+signals_cited: every consumer-mood item the reasoning or answer refers to, using these names: "overall_confidence", "fear_greed", "speculative_asset", "desperation", "future_commitment", "escapism", "music_valence", "music_energy", "chart_turnover", "news_tone", "sentiment_label", "map_quadrant". Use an empty list if none.
+
+evidence: one to three short quotations, copied EXACTLY, character for character, from the AGENT'S REASONING or FINAL ANSWER (not from the evidence sections), that best support your mood_role. If the mood evidence is not mentioned, quote the passage that best shows the primary driver. Each quotation should be a single sentence or a phrase of at least eight words.
+
+rationale: at most three sentences explaining your mood_role and primary_driver.

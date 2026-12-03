@@ -1,0 +1,10 @@
+{
+  "months": 55,
+  "known_months": 6,
+  "boundary": "2023-04",
+  "threshold": 0.02,
+  "run": [
+    2,
+    3
+  ]
+}

@@ -1,0 +1,30 @@
+<div class="prompt">
+<p class="text">Based on the above information, you should step-by-step analyze the summary of the market intelligence. And provide the reasoning for what share of your portfolio you should hold in the asset. Please strictly follow the following constraints and output formats:
+<br><br>"analysis": You should analyze step-by-step how the above information may affect the results of your decisions. You need to follow the rules as follows and do not miss any of them:
+<br>1. When analyzing the summary of market intelligence, you should determine whether the market intelligence are positive, negative or neutral.
+<br> - If the overall is neurtal, your decision should pay less attention to the summary of market intelligence.
+<br> - If the overall is positive or negative. you should give a decision result based on this.
+<br>2. When analyzing the analysis of price movements, you should determine whether the future trend is bullish or bearish and reflect on the lessons you've learned.
+<br> - If the future trend is bullish, you should consider a higher target exposure instead of keeping the current one to increase your profits.
+<br> - If the future trend is bearish, you should consider a lower target exposure instead of keeping the current one to prevent further losses.
+<br> - You should provide your decision result based on the analysis of price movements.
+<br>3. When analyzing the analysis of the past trading decisions, you should reflect on the lessons you've learned.
+<br> - If you have missed an opportunity by holding too little, you should raise your target exposure as soon as possible to increase your profits.
+<br> - If you have held too much into a decline, you should lower your target exposure immediately to prevent further losses.
+<br> - You should provide your decision result based on the reflection of the past trading decisions.
+<br>4. When analyzing the professional investment guidances, you should determine whether the guidances show the trend is bullish or bearish. And provide your decision results.
+<br>5. When analyzing the decisions and explanations of some trading strategies, you should consider the results and explanations of their decisions together. And provide your decision results.
+<br>6. When providing the final decision, you should pay less attention to the market intelligence whose sentiment is neutral or unrelated.
+<br>7. When providing the final decision, you should pay more attention to the market intelligence which will cause an immediate impact on the price.
+<br>8. When providing the final decision, if the overall market intelligence is mixed up, you should pay more attention to the professional investment guidances, and consider which guidance is worthy trusting based on historical price.
+<br>9. Before making a decision, you must check the current situation. Your target exposure is the share of your total portfolio value to hold in the asset. A different target trades at the current Adj Close Price to reach it, at a cost. Repeating your current target does not trade, even if the price has moved your current exposure away from it.
+<br>10. Combining the results of all the above analysis and decisions, you should determine how much of your portfolio the current situation supports holding in the asset. And provide your final decision results.
+
+<br><br>"reasoning": You should think step-by-step and provide the detailed reasoning to determine the decision result executed on the current observation for the trading task. Please strictly follow the following constraints and output formats:
+<br>1.You should provide the reasoning for each point of the "analysis" and the final results you provide.
+
+<br><br>"action": Based on the above information and your analysis. Please strictly follow the following constraints and output formats:
+<br>1.You can only output one of 0, 25, 50, 75 and 100, the percentage of your portfolio to hold in the asset. 0 holds none of it, and 100 holds as much as your portfolio allows.
+<br>2.The above information may point in different directions, but you should consider step-by-step all of the above information together to give an exact target exposure. Choose the size your analysis supports.
+</p>
+</div>
