@@ -1,0 +1,101 @@
+snapshot_date,region,rank,track_id,track_name,artists,days_on_chart,peak_rank,streams,album_name,release_date,popularity,duration_ms,explicit,audio_features_source,tempo,energy_final,danceability_final,loudness_final,valence_final,lyrics_found,genre_tags
+2026-12-03,US,1,0bYg9bo50gSsH3LtXe2SQn,All I Want for Christmas Is You,Mariah Carey,631,1,"1,438,420",,,,,,nlp_estimate,,0.6325,0.6867,-6.5,0.78,True,"pop, rnb, female vocalists, soul, mariah carey, 90s, dance, singer-songwriter, american, diva"
+2026-12-03,US,2,2EjXfH91m7f8HiJN1yQg97,Rockin' Around The Christmas Tree,Brenda Lee,535,1,"1,432,204",,,,,,nlp_estimate,,0.5355,0.615,-6.5,0.7875,True,"oldies, 60s, country, female vocalists, rockabilly, pop, brenda lee, rock and roll, american, 50s"
+2026-12-03,US,3,2FRnf9qhLbvw8fu4IBXx78,Last Christmas,Wham!,520,1,"1,372,187",,,,,,nlp_estimate,,0.604,0.73,-5.75,0.828,True,"pop, 80s, new wave, british, dance, male vocalists, christmas, wham, dance-pop, oldies"
+2026-12-03,US,4,7vQbuQcyTflfCIOu3Uzzya,Jingle Bell Rock,Bobby Helms,539,1,"1,342,713",,,,,,nlp_estimate,,0.3045,0.55,-7.0,0.775,True,"country, christmas, rockabilly, oldies, male vocalists, 50s, american, rock and roll, indiana, bobby helms"
+2026-12-03,US,5,1IcR6RlgvDczfvoWJSSY2A,It's the Most Wonderful Time of the Year,Andy Williams,526,3,"1,080,833",,,,,,nlp_estimate,,0.496,0.59,-8.5,0.7875,True,"oldies, 60s, pop, easy listening, male vocalists, american, jazz, andy williams, lounge, christmas"
+2026-12-03,US,6,0lizgQ7Qw35od7CYaoMBZb,Santa Tell Me,Ariana Grande,532,5,"1,075,466",,,,,,nlp_estimate,,0.6125,0.6775,-6.75,0.5485,True,"pop, rnb, female vocalists, ariana grande, american, dance, r&b, nickelodeon, soul, dance-pop"
+2026-12-03,US,7,3nAp4IvdMPPWEH9uuXFFV5,Underneath the Tree,Kelly Clarkson,374,6,"1,043,387",,,,,,nlp_estimate,,0.574,0.59,-6.25,0.646,True,"pop, female vocalists, pop rock, rock, kelly clarkson, american idol, american, singer-songwriter, female vocalist, alternative"
+2026-12-03,US,8,2uFaJJtFpPDc5Pa95XzTvg,Let It Snow! Let It Snow! Let It Snow!,Dean Martin,361,5,"1,028,217",,,,,,nlp_estimate,,0.4805,0.5,-11.0,0.575,True,"jazz, swing, oldies, easy listening, lounge, 50s, american, male vocalists, dean martin, rat pack"
+2026-12-03,US,9,47ohYW8e7dxCYn9qbUMBCI,Christmas (Baby Please Come Home),Darlene Love,274,8,"988,476",,,,,,nlp_estimate,,0.4935,0.64,-7.0,0.716,True,"soul, pop, female vocalists, 60s, christmas, phil spector, american, girl groups, usa, oldies"
+2026-12-03,US,10,7fUYUcWy853HS8YJn0b3Sr,Sleigh Ride,The Ronettes,335,7,"986,622",,,,,,nlp_estimate,,0.465,0.64,-7.0,0.746,True,"60s, pop, soul, oldies, motown, female vocalists, girl group, american, girl groups, new york"
+2026-12-03,US,11,4HCOHRCSQelz2GPX8iTamO,Flower In A Hurricane,"Justice, Tame Impala, SZA, Grand Theft Auto VI, King Gizzard & The Lizard Wizard",34,1,"947,311",,,,,,,,,,,,,
+2026-12-03,US,12,4cqLCCMzG6GQ9Bch2PBzFp,The Christmas Song (Merry Christmas To You) - Remastered 1999,Nat King Cole,70,10,"914,521",,,,,,,,,,,,,
+2026-12-03,US,13,7scFxt9VhL4FJwuPSfRlfN,Choosin' Texas,Ella Langley,411,1,"897,022",,,,,,nlp_estimate,,0.5,0.55,-7.0,0.647,True,"country, singer-songwriter, country rock, southern rock, country pop, alabama, outlaw country, sexy, female vocalists, american"
+2026-12-03,US,14,3qCeq0rWK67SoBDgFd2sId,Feliz Navidad,JosÃ© Feliciano,361,6,"880,329",,,,,,,,,,,,,
+2026-12-03,US,15,1rv46mRwDqMEhOBZ7vODg3,It's Beginning to Look a Lot like Christmas,Michael BublÃ©,538,3,"829,809",,,,,,,,,,,,,
+2026-12-03,US,16,7MOO89Qv9AV7VZkt5mcqA8,Stop The Wedding!,Ashe,89,2,"791,166",,,,,,,,,,,,,
+2026-12-03,US,17,2sFepQNyl1WjpROruP8bJ0,Housewife,Tate McRae,47,1,"760,616",,,,,,,,,,,,,
+2026-12-03,US,18,7uoFMmxln0GPXQ0AcCBXRq,Snowman,Sia,251,15,"758,885",,,,,,nlp_estimate,,0.6,0.615,-7.0,0.542,True,"female vocalists, indie, chillout, trip-hop, downtempo, pop, australian, singer-songwriter, alternative, electronic"
+2026-12-03,US,19,6tjituizSxwSmBB5vtgHZE,Holly Jolly Christmas,Michael BublÃ©,413,10,"749,178",,,,,,nlp_estimate,,0.455,0.59,-8.5,0.454,True,"jazz, swing, pop, easy listening, canadian, male vocalists, vocal jazz, michael buble, big band, romantic"
+2026-12-03,US,20,55pBIZO1cqoldeqpp5WR7H,the cure,Olivia Rodrigo,194,1,"714,736",,,,,,nlp_estimate,,0.372,0.5900000000000001,-6.25,0.619,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-12-03,US,21,3lIHa4fUwNKOCSS5k3Za0i,nothing,Steve Lacy,87,9,"713,327",,,,,,,,,,,,,
+2026-12-03,US,22,49j6SvuvWfbEKZKzsHCdLJ,stupid song,Olivia Rodrigo,173,1,"712,689",,,,,,nlp_estimate,,0.509,0.5900000000000001,-6.25,0.367,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-12-03,US,23,70cHKK8bHAfJrOGVnfRG9J,Nicole Kidman,ADÃLA,89,1,"701,018",,,,,,,,,,,,,
+2026-12-03,US,24,7xapw9Oy21WpfEcib2ErSA,Mistletoe,Justin Bieber,425,13,"696,673",,,,,,nlp_estimate,,0.5905,0.665,-6.75,0.7315,True,"pop, black metal, rnb, justin bieber, hip-hop, r&b, canadian, male vocalists, female vocalists, brutal death metal"
+2026-12-03,US,25,2pXpURmn6zC5ZYDMms6fwa,It's Beginning to Look a Lot Like Christmas,"Perry Como, The Fontane Sisters, Mitchell Ayres & His Orchestra",335,9,"687,366",,,,,,,,,,,,,
+2026-12-03,US,26,2pnPe4pJtq7689i5ydzvJJ,Run Rudolph Run - Single Version,Chuck Berry,344,13,"675,772",,,,,,nlp_estimate,,0.5675,0.5,-6.5,0.55,True,"rock and roll, classic rock, blues, rock n roll, rock, 50s, rockabilly, oldies, american, 60s"
+2026-12-03,US,27,0eAuGrXyGFYwur9ARUe7LJ,Earrings,Malcolm Todd,332,1,"653,405",,,,,,nlp_estimate,,0.484,0.55,-8.0,0.615,True,"alternative rnb, usa, indie rock, indie, queer, yo, los angeles, fav, united states, male vocalists"
+2026-12-03,US,28,1SV1fxF65n9NhRHp3KlBuu,Wonderful Christmastime - Edited Version / Remastered 2011,Paul McCartney,198,14,"652,647",,,,,,nlp_estimate,,0.6255,0.59,-6.25,0.756,True,"classic rock, rock, british, singer-songwriter, pop, 70s, the beatles, paul mccartney, pop rock, soft rock"
+2026-12-03,US,29,3XsaSIPWvM61RIFfeb0BBR,White Christmas - 1947 Version,"Bing Crosby, Ken Darby Singers, John Scott Trotter & His Orchestra",83,14,"650,557",,,,,,nlp_estimate,,0.4045,0.5,-11.0,0.5885,True,"jazz, swing, oldies, christmas, crooners, male vocalists, american, 40s, vocal jazz, 50s"
+2026-12-03,US,30,003vvx7Niy0yvhvHt4a68B,Mr. Brightside,The Killers,2284,4,"648,265",,,,,,nlp_estimate,,0.433,0.5766666666666667,-6.833333333333333,0.615,True,"indie, indie rock, rock, alternative, alternative rock, american, the killers, pop, new wave, post-punk revival"
+2026-12-03,US,31,0gEB9vrVVCyXInp9BTY5Bf,Deck The Hall - Remastered 1999,Nat King Cole,13,24,"633,434",,,,,,,,,,,,,
+2026-12-03,US,32,4HEOgBHRCExyYVeTyrXsnL,Jingle Bells - Remastered 1999,Frank Sinatra,174,17,"626,330",,,,,,,,,,,,,
+2026-12-03,US,33,3QIoEi8Enr9uHffwInGIsC,Please Come Home for Christmas - Eagles 2013 Remaster,Eagles,167,17,"618,898",,,,,,nlp_estimate,,0.557,0.525,-6.75,0.5555,True,"classic rock, rock, 70s, soft rock, country, country rock, american, eagles, folk rock, southern rock"
+2026-12-03,US,34,77khP2fIVhSW23NwxrRluh,A Holly Jolly Christmas - Single Version,Burl Ives,391,5,"618,329",,,,,,nlp_estimate,,0.4125,0.5,-8.5,0.4645,True,"folk, oldies, christmas, male vocalists, golden oldies, burl ives, 50s, country, american, usa"
+2026-12-03,US,35,6pk6E0SZxILzfaAGFngxEs,Willing and Able,Noah Kahan,221,11,"601,987",,,,,,nlp_estimate,,0.562,0.48750000000000004,-9.0,0.485,True,"indie, folk, singer-songwriter, acoustic, indie folk, usa, united states, pov indie, vermont, country"
+2026-12-03,US,36,3QiAAp20rPC3dcAtKtMaqQ,Blue Christmas,Elvis Presley,369,11,"595,099",,,,,,nlp_estimate,,0.432,0.525,-6.75,0.7625,True,"rock n roll, classic rock, rock, oldies, rock and roll, rockabilly, 50s, 60s, american, country"
+2026-12-03,US,37,5KTcGJKm4HgLhLt8Tc7EQ5,Draw You Out,"Noah Kahan, The Hunger Games",58,2,"593,525",,,,,,,,,,,,,
+2026-12-03,US,38,4tHqQMWSqmL6YjXwsqthDI,Carol of the Bells,"Mykola Dmytrovych Leontovych, John Williams",299,16,"589,970",,,,,,nlp_estimate,,0.457,0.25,-18.0,0.761,True,"soundtrack, classical, instrumental, composers, star wars, composer, american, score, harry potter, orchestral"
+2026-12-03,US,39,3EO3fBZjoiiNPozbdplKJf,Santa Baby,"Eartha Kitt, Henri RenÃ© and His Orchestra",9,37,"583,451",,,,,,,,,,,,,
+2026-12-03,US,40,1o9mAOmNm3wT2NdyGV1Ard,Babydoll,Jamie Miller,60,19,"574,467",,,,,,,,,,,,,
+2026-12-03,US,41,1VOSSXuWRcBj2rpfxNdX9v,Broken Window Serenade,Whiskey Myers,489,7,"572,216",,,,,,nlp_estimate,,0.437,0.525,-6.75,0.462,True,"southern rock, country rock, country, texas, rock, usa, blues rock, texas country, alt-country, classic rock"
+2026-12-03,US,42,27RYrbL6S02LNVhDWVl38b,Happy Xmas (War Is Over) - Remastered 2010,"John Lennon, Yoko Ono",195,25,"570,752",,,,,,,,,,,,,
+2026-12-03,US,43,3h5T5JypYU7huFiVYhv1dr,BbY WOW,"KAROL G, Judeline, rusowsky",112,2,"569,210",,,,,,,,,,,,,
+2026-12-03,US,44,77fL8ATR0dpUDLI0XLmDBV,Orbiter,Noah Kahan,221,14,"565,534",,,,,,nlp_estimate,,0.5,0.48750000000000004,-9.0,0.4,True,"indie, folk, singer-songwriter, acoustic, indie folk, usa, united states, pov indie, vermont, country"
+2026-12-03,US,45,1OWBh1eVxUdA1Z6UA8r4nh,the feeling,Steve Lacy,144,14,"562,698",,,,,,,,,,,,,
+2026-12-03,US,46,04vLj9QUXoKdRlsp3gkURo,Mele Kalikimaka (Merry Christmas),"Bing Crosby, The Andrews Sisters",78,19,"560,368",,,,,,nlp_estimate,,0.4455,0.5,-11.0,0.775,True,"jazz, swing, oldies, christmas, crooners, male vocalists, american, 40s, vocal jazz, 50s"
+2026-12-03,US,47,1qbmS6ep2hbBRaEZFpn7BX,Man I Need,Olivia Dean,469,1,"559,225",,,,,,nlp_estimate,,0.533,0.61,-7.333333333333333,0.893,True,"soul, rnb, pop, indie, female vocalists, pop soul, british, want to see live, alternative rnb, mother earth"
+2026-12-03,US,48,7blMiCmiTPxpFuJVHWfCi8,Christmas Time Is Here - Vocal / Remastered 2026,Vince Guaraldi Trio,9,40,"552,342",,,,,,,,,,,,,
+2026-12-03,US,49,30YpKShBDGUAGfUx2BfVIb,Burn This Shit Down (from GTAVI: The Album),"Travis Scott, Grand Theft Auto VI",8,29,"540,396",,,,,,,,,,,,,
+2026-12-03,US,50,13UjUPSn3ChD6935ZRNuic,Little Saint Nick - Stereo Version,The Beach Boys,8,42,"539,542",,,,,,,,,,,,,
+2026-12-03,World,1,0bYg9bo50gSsH3LtXe2SQn,All I Want for Christmas Is You,Mariah Carey,653,1,"5,766,364",,,,,,nlp_estimate,,0.6325,0.6867,-6.5,0.78,True,"pop, rnb, female vocalists, soul, mariah carey, 90s, dance, singer-songwriter, american, diva"
+2026-12-03,World,2,2FRnf9qhLbvw8fu4IBXx78,Last Christmas,Wham!,594,1,"5,684,130",,,,,,nlp_estimate,,0.604,0.73,-5.75,0.828,True,"pop, 80s, new wave, british, dance, male vocalists, christmas, wham, dance-pop, oldies"
+2026-12-03,World,3,4HCOHRCSQelz2GPX8iTamO,Flower In A Hurricane,"Justice, Tame Impala, SZA, Grand Theft Auto VI, King Gizzard & The Lizard Wizard",33,1,"4,494,898",,,,,,,,,,,,,
+2026-12-03,World,4,7MOO89Qv9AV7VZkt5mcqA8,Stop The Wedding!,Ashe,85,1,"4,205,663",,,,,,,,,,,,,
+2026-12-03,World,5,2EjXfH91m7f8HiJN1yQg97,Rockin' Around The Christmas Tree,Brenda Lee,442,2,"3,976,094",,,,,,nlp_estimate,,0.5355,0.615,-6.5,0.7875,True,"oldies, 60s, country, female vocalists, rockabilly, pop, brenda lee, rock and roll, american, 50s"
+2026-12-03,World,6,7vQbuQcyTflfCIOu3Uzzya,Jingle Bell Rock,Bobby Helms,447,4,"3,900,191",,,,,,nlp_estimate,,0.3045,0.55,-7.0,0.775,True,"country, christmas, rockabilly, oldies, male vocalists, 50s, american, rock and roll, indiana, bobby helms"
+2026-12-03,World,7,3h5T5JypYU7huFiVYhv1dr,BbY WOW,"KAROL G, Judeline, rusowsky",112,1,"3,869,503",,,,,,,,,,,,,
+2026-12-03,World,8,0lizgQ7Qw35od7CYaoMBZb,Santa Tell Me,Ariana Grande,517,3,"3,867,215",,,,,,nlp_estimate,,0.6125,0.6775,-6.75,0.5485,True,"pop, rnb, female vocalists, ariana grande, american, dance, r&b, nickelodeon, soul, dance-pop"
+2026-12-03,World,9,3nAp4IvdMPPWEH9uuXFFV5,Underneath the Tree,Kelly Clarkson,336,6,"3,541,460",,,,,,nlp_estimate,,0.574,0.59,-6.25,0.646,True,"pop, female vocalists, pop rock, rock, kelly clarkson, american idol, american, singer-songwriter, female vocalist, alternative"
+2026-12-03,World,10,7uoFMmxln0GPXQ0AcCBXRq,Snowman,Sia,360,6,"3,479,933",,,,,,nlp_estimate,,0.6,0.615,-7.0,0.542,True,"female vocalists, indie, chillout, trip-hop, downtempo, pop, australian, singer-songwriter, alternative, electronic"
+2026-12-03,World,11,55pBIZO1cqoldeqpp5WR7H,the cure,Olivia Rodrigo,194,1,"3,334,585",,,,,,nlp_estimate,,0.372,0.5900000000000001,-6.25,0.619,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-12-03,World,12,1o9mAOmNm3wT2NdyGV1Ard,Babydoll,Jamie Miller,59,6,"3,329,865",,,,,,,,,,,,,
+2026-12-03,World,13,2sFepQNyl1WjpROruP8bJ0,Housewife,Tate McRae,47,1,"3,226,405",,,,,,,,,,,,,
+2026-12-03,World,14,2uFaJJtFpPDc5Pa95XzTvg,Let It Snow! Let It Snow! Let It Snow!,Dean Martin,310,5,"3,014,319",,,,,,nlp_estimate,,0.4805,0.5,-11.0,0.575,True,"jazz, swing, oldies, easy listening, lounge, 50s, american, male vocalists, dean martin, rat pack"
+2026-12-03,World,15,6VDw2mGBIa4csypjOhS6JT,Suzuki (from GTAVI: The Album),"Fuerza Regida, Grand Theft Auto VI",44,5,"2,975,083",,,,,,,,,,,,,
+2026-12-03,World,16,1rv46mRwDqMEhOBZ7vODg3,It's Beginning to Look a Lot like Christmas,Michael BublÃ©,480,3,"2,949,493",,,,,,,,,,,,,
+2026-12-03,World,17,70cHKK8bHAfJrOGVnfRG9J,Nicole Kidman,ADÃLA,89,2,"2,938,211",,,,,,,,,,,,,
+2026-12-03,World,18,1IcR6RlgvDczfvoWJSSY2A,It's the Most Wonderful Time of the Year,Andy Williams,430,5,"2,873,776",,,,,,nlp_estimate,,0.496,0.59,-8.5,0.7875,True,"oldies, 60s, pop, easy listening, male vocalists, american, jazz, andy williams, lounge, christmas"
+2026-12-03,World,19,6U9VpmP3dEinuezxCJ2Zg9,Ain't In LA,ADÃLA,126,2,"2,828,377",,,,,,nlp_estimate,,0.588,0.55,-8.0,0.64,True,
+2026-12-03,World,20,3qCeq0rWK67SoBDgFd2sId,Feliz Navidad,JosÃ© Feliciano,348,7,"2,747,165",,,,,,,,,,,,,
+2026-12-03,World,21,7qjZnBKE73H4Oxkopwulqe,back to friends,sombr,624,1,"2,710,642",,,,,,nlp_estimate,,0.462,0.5,-8.166666666666666,0.385,True,"indie, alternative, rock, singer-songwriter, indie rock, alternative rock, folk, usa, indie pop, american"
+2026-12-03,World,22,7fUYUcWy853HS8YJn0b3Sr,Sleigh Ride,The Ronettes,295,9,"2,544,527",,,,,,nlp_estimate,,0.465,0.64,-7.0,0.746,True,"60s, pop, soul, oldies, motown, female vocalists, girl group, american, girl groups, new york"
+2026-12-03,World,23,49j6SvuvWfbEKZKzsHCdLJ,stupid song,Olivia Rodrigo,173,1,"2,474,740",,,,,,nlp_estimate,,0.509,0.5900000000000001,-6.25,0.367,True,"pop, pop rock, rock, indie pop, female vocalists, teen pop, singer-songwriter, pop punk, alt-pop, alternative rock"
+2026-12-03,World,24,7xapw9Oy21WpfEcib2ErSA,Mistletoe,Justin Bieber,411,11,"2,459,263",,,,,,nlp_estimate,,0.5905,0.665,-6.75,0.7315,True,"pop, black metal, rnb, justin bieber, hip-hop, r&b, canadian, male vocalists, female vocalists, brutal death metal"
+2026-12-03,World,25,2009X8GyWTqyxIdzAEYW6N,The One That Got Away,Katy Perry,258,3,"2,419,564",,,,,,nlp_estimate,,0.441,0.6275000000000001,-6.5,0.7,True,"pop, female vocalists, pop rock, indie, rock, american, dance, katy perry, female vocalist, electropop"
+2026-12-03,World,26,0eAuGrXyGFYwur9ARUe7LJ,Earrings,Malcolm Todd,247,1,"2,358,718",,,,,,nlp_estimate,,0.484,0.55,-8.0,0.615,True,"alternative rnb, usa, indie rock, indie, queer, yo, los angeles, fav, united states, male vocalists"
+2026-12-03,World,27,7ujApz6iFP3PmKIDGcaGbe,Great Expectation,SIENNA SPIRO,147,12,"2,334,918",,,,,,,,,,,,,
+2026-12-03,World,28,47ohYW8e7dxCYn9qbUMBCI,Christmas (Baby Please Come Home),Darlene Love,203,16,"2,326,211",,,,,,nlp_estimate,,0.4935,0.64,-7.0,0.716,True,"soul, pop, female vocalists, 60s, christmas, phil spector, american, girl groups, usa, oldies"
+2026-12-03,World,29,6tjituizSxwSmBB5vtgHZE,Holly Jolly Christmas,Michael BublÃ©,376,10,"2,240,310",,,,,,nlp_estimate,,0.455,0.59,-8.5,0.454,True,"jazz, swing, pop, easy listening, canadian, male vocalists, vocal jazz, michael buble, big band, romantic"
+2026-12-03,World,30,30YpKShBDGUAGfUx2BfVIb,Burn This Shit Down (from GTAVI: The Album),"Travis Scott, Grand Theft Auto VI",8,20,"2,218,349",,,,,,,,,,,,,
+2026-12-03,World,31,4WFgvKVfEhb3IUAFGrutTR,Love Me Not,Ravyn Lenae,623,5,"2,207,705",,,,,,nlp_estimate,,0.585,0.6,-8.0,0.556,True,"rnb, soul, neo-soul, alternative rnb, electronic, united states, chicago, female vocalists, 4, illinois"
+2026-12-03,World,32,6QFCMUUq1T2Vf5sFUXcuQ7,Beauty And A Beat,"Justin Bieber, Nicki Minaj",278,1,"2,195,647",,,,,,nlp_estimate,,0.489,0.55,-8.0,0.654,True,
+2026-12-03,World,33,7so0lgd0zP2Sbgs2d7a1SZ,Die With A Smile,"Lady Gaga, Bruno Mars",838,1,"2,187,847",,,,,,nlp_estimate,,0.518,0.55,-8.0,0.286,True,lady gaga
+2026-12-03,World,34,2QjOHCTQ1Jl3zawyYOpxh6,Sweater Weather,The Neighbourhood,2375,10,"2,175,525",,,,,,nlp_estimate,,0.56,0.5766666666666667,-6.833333333333333,0.444,True,"indie, indie rock, indie pop, rock, alternative, alternative rock, 10s, american, pop, male vocalists"
+2026-12-03,World,35,6Qyc6fS4DsZjB2mRW9DsQs,Iris,The Goo Goo Dolls,1174,6,"2,120,359",,,,,,nlp_estimate,,0.56,0.5900000000000001,-6.25,0.2,True,"rock, alternative rock, alternative, 90s, pop, pop rock, american, goo goo dolls, post-grunge, male vocalists"
+2026-12-03,World,36,1mKXFLRA179hdOWQBwUk9e,Just Give Me a Reason,"P!nk, Nate Ruess",189,11,"2,117,206",,,,,,,,,,,,,
+2026-12-03,World,37,1qbmS6ep2hbBRaEZFpn7BX,Man I Need,Olivia Dean,469,2,"2,105,773",,,,,,nlp_estimate,,0.533,0.61,-7.333333333333333,0.893,True,"soul, rnb, pop, indie, female vocalists, pop soul, british, want to see live, alternative rnb, mother earth"
+2026-12-03,World,38,0QPdjsMOUhwouq1NS3HwfQ,Coming Up Roses,Harry Styles,66,8,"2,101,032",,,,,,nlp_estimate,,0.378,0.545,-7.625,0.533,True,"pop, rock, pop rock, alternative, british, soft rock, indie, folk, one direction, bisexual"
+2026-12-03,World,39,27RYrbL6S02LNVhDWVl38b,Happy Xmas (War Is Over) - Remastered 2010,"John Lennon, Yoko Ono",189,12,"2,036,394",,,,,,,,,,,,,
+2026-12-03,World,40,3qhlB30KknSejmIvZZLjOD,End of Beginning,Djo,1019,1,"2,018,077",,,,,,nlp_estimate,,0.364,0.55,-8.0,0.667,True,"psychedelic pop, indie pop, psychedelic, indie, indie rock, neo-psychedelia, psychedelic rock, stranger things, american, usa"
+2026-12-03,World,41,0vGKL7wzfkhzGEJScbYt7N,Olimpo,"Neton Vega, Fuerza Regida",34,40,"2,003,448",,,,,,,,,,,,,
+2026-12-03,World,42,21IYMdzTrzSe191Cy5eMap,Sailor Song,Gigi Perez,836,5,"1,999,560",,,,,,nlp_estimate,,0.5,0.52,-8.75,0.276,True,"bedroom pop, singer-songwriter, folk, indie, my top songs, pop, acoustic, indie pop, queer, usa"
+2026-12-03,World,43,4qW3BbQAwZsrnu8a3ZRdyT,Self Aware,Temper City,240,5,"1,993,283",,,,,,nlp_estimate,,0.458,0.5900000000000001,-6.25,0.5,True,"alternative, rock, los angeles, pop, alt, indie rock, american, self aware"
+2026-12-03,World,44,3QGsuHI8jO1Rx4JWLUh9jd,Treat You Better,Shawn Mendes,824,4,"1,992,796",,,,,,nlp_estimate,,0.425,0.51,-9.0,0.385,True,"pop, canadian, folk, male vocalists, acoustic, singer-songwriter, canada, shawn mendes, sexy, no talent"
+2026-12-03,World,45,7scFxt9VhL4FJwuPSfRlfN,Choosin' Texas,Ella Langley,335,8,"1,982,767",,,,,,nlp_estimate,,0.5,0.55,-7.0,0.647,True,"country, singer-songwriter, country rock, southern rock, country pop, alabama, outlaw country, sexy, female vocalists, american"
+2026-12-03,World,46,003vvx7Niy0yvhvHt4a68B,Mr. Brightside,The Killers,1937,22,"1,974,533",,,,,,nlp_estimate,,0.433,0.5766666666666667,-6.833333333333333,0.615,True,"indie, indie rock, rock, alternative, alternative rock, american, the killers, pop, new wave, post-punk revival"
+2026-12-03,World,47,4rKEWNZrYYo66knSxFxE2J,Vuelve,Anuel AA,13,18,"1,924,253",,,,,,,,,,,,,
+2026-12-03,World,48,4cqLCCMzG6GQ9Bch2PBzFp,The Christmas Song (Merry Christmas To You) - Remastered 1999,Nat King Cole,39,21,"1,903,879",,,,,,,,,,,,,
+2026-12-03,World,49,70LcF31zb1H0PyJoS1Sx1r,Creep,Radiohead,1097,22,"1,899,086",,,,,,nlp_estimate,,0.585,0.525,-7.25,0.478,True,"rock, alternative, alternative rock, indie, electronic, british, experimental, indie rock, britpop, art rock"
+2026-12-03,World,50,6dOtVTDdiauQNBQEDOtlAB,BIRDS OF A FEATHER,Billie Eilish,929,1,"1,891,459",,,,,,nlp_estimate,,0.569,0.615,-7.0,0.385,True,"pop, indie pop, electropop, art pop, alternative, female vocalists, indie, electronic, alternative rnb, american"
