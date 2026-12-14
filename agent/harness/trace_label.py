@@ -160,8 +160,12 @@ PAGE = r"""<!doctype html>
  .judge{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:0 0 12px}
  details{margin:0 0 12px} details pre{white-space:pre-wrap;font-size:12px}
  mark{background:#fde68a;color:#111}
+ .sec{background:#dbeafe} .hit{background:#fef3c7} .term{font-weight:700;text-decoration:underline}
+ @media (prefers-color-scheme:dark){.sec{background:#1e3a5f} .hit{background:#4a3b12}}
+ .key{font-size:12px} .key span{padding:1px 5px;border-radius:3px;margin-left:4px}
 </style></head><body>
 <header><h1>Tracing labels</h1><span id="progress" class="muted"></span><span class="grow"></span>
+<span class="key muted">Highlights:<mark style="padding:1px 5px">guidance shown</mark><span class="sec">guidance step</span><span class="hit">mentions <b class="term">mood</b></span></span>
 <button id="prev">&larr; Prev</button><select id="jump"></select><button id="next">Next &rarr;</button></header>
 <main><div id="record">Loading…</div><div id="side"></div></main>
 <script>
@@ -169,7 +173,21 @@ const SCHEMA=__SCHEMA__, GUIDE=__GUIDE__;
 let list=[], i=0, cur=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-function highlight(t){return esc(t).replace(/(== GUIDANCE ==[\s\S]*?)(?=\n== )/,'<mark>$1</mark>')}
+// In the reasoning and final answer: a step whose heading names the guidance (the agent's
+// "Step 4: Professional Investment Guidance") is tinted, and any sentence naming a mood
+// signal is highlighted with the signal in bold. A reading aid only; it labels nothing.
+const TERMS=/\b(?:investment guidance|(?<!forward |earnings |Fed )guidance|consumer[- ](?:confidence|mood|sentiment|behaviou?r|indicators?|data)|overall confidence|confidence (?:index|map)|fear\s*(?:\/|&amp;|&|-)?\s*greed|speculative(?:[- ]asset)?(?: search)?|desperation|future[- ]commitment|escapism|music(?: valence| energy)?|valence|chart turnover|news tone|sentiment label|overall sentiment|mood|comfort zone|launchpad|passenger seat|stress center|quadrant)\b/gi;
+const TERM=new RegExp(TERMS.source,'i'), STEP=/Step\s*\d+\s*[:.)]\s*([^*\n]{0,80})/i, MOODSTEP=/guidance|mood|consumer|confidence map/i;
+function pieces(t){const re=/(?<=[.!?])\s+(?=[A-Z*"(\-])|\n|(?=\*\*Step\s*\d)/g,out=[];let last=0,m;
+ while((m=re.exec(t))){if(m[0]==='')re.lastIndex++;const end=m.index+m[0].length;if(end>last){out.push(t.slice(last,end));last=end}}
+ if(last<t.length)out.push(t.slice(last));return out}
+function highlight(t){const k=t.indexOf("AGENT'S REASONING");
+ const head=esc(k<0?t:t.slice(0,k)).replace(/(== GUIDANCE ==[\s\S]*?)(?=\n== )/,'<mark>$1</mark>');
+ if(k<0)return head;let inStep=false;
+ return head+pieces(t.slice(k)).map(p=>{if(p.startsWith("AGENT'S FINAL ANSWER"))inStep=false;
+  const s=p.match(STEP);if(s)inStep=MOODSTEP.test(s[1]);
+  let h=esc(p).replace(TERMS,'<b class="term">$&</b>');if(TERM.test(esc(p)))h=`<span class="hit">${h}</span>`;
+  return inStep?`<span class="sec">${h}</span>`:h}).join('')}
 function radios(name,opts,val,dis){return opts.map(o=>`<label><input type="radio" name="${name}" value="${o}" ${o===val?'checked':''} ${dis?'disabled':''}> ${o.replace(/_/g,' ')}</label>`).join('')}
 function checks(name,opts,vals,dis){return opts.map(o=>`<label><input type="checkbox" name="${name}" value="${o}" ${vals&&vals.includes(o)?'checked':''} ${dis?'disabled':''}> ${o.replace(/_/g,' ')}</label>`).join('')}
 function form(prefix,f,dis){f=f||{};return `
